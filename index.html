@@ -2985,9 +2985,38 @@
         return favorites.some((s) => s.stationuuid === uuid);
       }
 
+      const FAV_ICON_FILLED =
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z"/></svg>';
+      const FAV_ICON_OUTLINE =
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z"/></svg>';
+
+      function updateFavButtonUI(favBtn, station, fav) {
+        favBtn.classList.toggle("is-fav", fav);
+        favBtn.setAttribute("aria-pressed", String(fav));
+        favBtn.setAttribute(
+          "aria-label",
+          fav ? `Retirer ${station.name} des favoris` : `Ajouter ${station.name} aux favoris`
+        );
+        favBtn.title = fav ? "Retirer des favoris" : "Ajouter aux favoris";
+        favBtn.innerHTML = fav ? FAV_ICON_FILLED : FAV_ICON_OUTLINE;
+      }
+
+      function updateStationCardFavInPlace(uuid, station, fav) {
+        const safeUuid = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(uuid)
+          : uuid;
+        const card = resultsContainer.querySelector(`.station-card[data-uuid="${safeUuid}"]`);
+        if (!card) return false;
+        const favBtn = card.querySelector(".fav-btn");
+        if (!favBtn) return false;
+        updateFavButtonUI(favBtn, station, fav);
+        return true;
+      }
+
       function toggleFavorite(station, { deferRemoval = false } = {}) {
         const uuid = station.stationuuid;
         const existing = favorites.find((s) => s.stationuuid === uuid);
+        let nowFav;
         if (existing) {
           if (deferRemoval) {
             pendingRemovedFavorites.set(uuid, existing);
@@ -2995,6 +3024,7 @@
             pendingRemovedFavorites.delete(uuid);
           }
           favorites = favorites.filter((s) => s.stationuuid !== uuid);
+          nowFav = false;
         } else {
           pendingRemovedFavorites.delete(uuid);
           favorites.unshift({
@@ -3010,16 +3040,25 @@
             url: station.url,
             url_resolved: station.url_resolved,
           });
+          nowFav = true;
         }
         saveFavorites();
         updateVizFavUI();
-        renderStations();
+        if (currentTab === "favorites") {
+          const updated = updateStationCardFavInPlace(uuid, station, nowFav);
+          if (!updated && nowFav) {
+            renderStations();
+          }
+        } else {
+          renderStations();
+        }
       }
 
       function updateVizFavUI() {
         const fav = Boolean(currentStation && isFavorite(currentStation.stationuuid));
         vizFavBtn.disabled = !currentStation;
         vizFavBtn.classList.toggle("is-fav", fav);
+        vizFavBtn.setAttribute("aria-pressed", String(fav));
         vizFavBtn.setAttribute("aria-label", fav ? "Retirer des favoris" : "Ajouter aux favoris");
         vizFavBtn.title = fav ? "Retirer des favoris" : "Ajouter aux favoris";
         vizFavOutline.style.display = fav ? "none" : "block";
@@ -4134,12 +4173,7 @@
           const favBtn = document.createElement("button");
           favBtn.type = "button";
           const fav = isFavorite(station.stationuuid);
-          favBtn.className = `fav-btn${fav ? " is-fav" : ""}`;
-          favBtn.setAttribute("aria-label", fav ? `Retirer ${station.name} des favoris` : `Ajouter ${station.name} aux favoris`);
-          favBtn.title = fav ? "Retirer des favoris" : "Ajouter aux favoris";
-          favBtn.innerHTML = fav
-            ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z"/></svg>'
-            : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z"/></svg>';
+          updateFavButtonUI(favBtn, station, fav);
 
           favBtn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -5149,7 +5183,9 @@
         }
       });
       vizFavBtn.addEventListener("click", () => {
-        if (currentStation) toggleFavorite(currentStation);
+        if (currentStation) {
+          toggleFavorite(currentStation, { deferRemoval: currentTab === "favorites" });
+        }
       });
 
       // Open fullscreen player when clicking anywhere on the mini-bar outside internal controls
