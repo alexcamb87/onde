@@ -2165,6 +2165,7 @@
       let debounceId = null;
       let activeAbortController = null;
       let favorites = loadFavorites();
+      const pendingRemovedFavorites = new Map();
       let listeningHistory = loadHistory();
       let historySheetOpen = false;
 
@@ -2881,8 +2882,27 @@
         };
       }
 
+      function compareStationsByName(a, b) {
+        return (a.name || "").localeCompare(b.name || "", "fr", { sensitivity: "base" });
+      }
+
       function getVisibleFavorites() {
-        return favorites.filter(isStationHttps);
+        return favorites.filter(isStationHttps).sort(compareStationsByName);
+      }
+
+      function getDisplayedFavorites() {
+        const byId = new Map();
+        for (const station of favorites) {
+          if (isStationHttps(station)) {
+            byId.set(station.stationuuid, station);
+          }
+        }
+        for (const [uuid, station] of pendingRemovedFavorites.entries()) {
+          if (!byId.has(uuid) && isStationHttps(station)) {
+            byId.set(uuid, station);
+          }
+        }
+        return Array.from(byId.values()).sort(compareStationsByName);
       }
 
       function isHqStation(station) {
@@ -2965,12 +2985,20 @@
         return favorites.some((s) => s.stationuuid === uuid);
       }
 
-      function toggleFavorite(station) {
-        if (isFavorite(station.stationuuid)) {
-          favorites = favorites.filter((s) => s.stationuuid !== station.stationuuid);
+      function toggleFavorite(station, { deferRemoval = false } = {}) {
+        const uuid = station.stationuuid;
+        const existing = favorites.find((s) => s.stationuuid === uuid);
+        if (existing) {
+          if (deferRemoval) {
+            pendingRemovedFavorites.set(uuid, existing);
+          } else {
+            pendingRemovedFavorites.delete(uuid);
+          }
+          favorites = favorites.filter((s) => s.stationuuid !== uuid);
         } else {
+          pendingRemovedFavorites.delete(uuid);
           favorites.unshift({
-            stationuuid: station.stationuuid,
+            stationuuid: uuid,
             name: station.name,
             country: station.country,
             countrycode: station.countrycode,
@@ -4014,8 +4042,8 @@
 
       // Render station list
       function renderStations() {
-        const list = getCurrentList();
         const isFavorites = currentTab === "favorites";
+        const list = isFavorites ? getDisplayedFavorites() : getCurrentList();
         resultsHeader.hidden = isFavorites;
         randomBtn.hidden = isFavorites;
         randomBtn.disabled = isFavorites || list.length === 0;
@@ -4115,7 +4143,7 @@
 
           favBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            toggleFavorite(station);
+            toggleFavorite(station, { deferRemoval: isFavorites });
           });
 
           card.addEventListener("click", () => {
@@ -4150,6 +4178,9 @@
 
       function switchTab(tab, { fromPopState = false } = {}) {
         const prevTab = currentTab;
+        if (prevTab === "favorites" && tab !== "favorites") {
+          pendingRemovedFavorites.clear();
+        }
         currentTab = tab;
         tabExplore.classList.toggle("active", tab === "explore");
         tabFavorites.classList.toggle("active", tab === "favorites");
