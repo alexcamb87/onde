@@ -1211,12 +1211,37 @@
     }
 
     .viz-details {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       margin-top: 3px;
       font-size: 0.9rem;
       color: var(--text-secondary);
       white-space: nowrap;
       overflow: hidden;
+      min-width: 0;
+    }
+
+    .viz-details-text {
+      overflow: hidden;
       text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .viz-hq-badge {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--accent-on-soft-strong);
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+      user-select: none;
     }
 
     .viz-status-row {
@@ -1321,33 +1346,6 @@
       border-color: var(--border-strong);
       color: var(--text-secondary);
       background: var(--surface-hover);
-    }
-
-    .viz-transport .viz-hq-btn.armed {
-      background: rgba(229, 231, 235, 0.12);
-      border-color: #e5e7eb;
-      color: #e5e7eb;
-      box-shadow: none;
-    }
-
-    .viz-transport .viz-hq-btn.armed:hover:not(:disabled) {
-      background: rgba(229, 231, 235, 0.2);
-      border-color: #f3f4f6;
-      color: #f3f4f6;
-    }
-
-    @media (prefers-color-scheme: light) {
-      .viz-transport .viz-hq-btn.armed {
-        background: rgba(39, 39, 42, 0.08);
-        border-color: #52525b;
-        color: #27272a;
-      }
-
-      .viz-transport .viz-hq-btn.armed:hover:not(:disabled) {
-        background: rgba(39, 39, 42, 0.14);
-        border-color: #27272a;
-        color: #09090b;
-      }
     }
 
     .viz-transport .viz-hq-btn.active {
@@ -1968,7 +1966,7 @@
       <div class="viz-info-row">
         <div class="viz-meta">
           <div class="viz-name" id="vizTitle">Aucune station</div>
-          <div class="viz-details" id="vizDetails"></div>
+          <div class="viz-details" id="vizDetails"><span id="vizDetailsText" class="viz-details-text"></span><span id="vizHqBadge" class="viz-hq-badge" hidden aria-label="Haute qualité (192 kbps et +)">HQ</span></div>
           <div class="viz-status-row">
             <span class="viz-status-dot" aria-hidden="true"></span>
             <span id="vizStatusText">En attente</span>
@@ -2111,6 +2109,8 @@
       const vizOverlay = document.getElementById("vizOverlay");
       const vizTitle = document.getElementById("vizTitle");
       const vizDetails = document.getElementById("vizDetails");
+      const vizDetailsText = document.getElementById("vizDetailsText");
+      const vizHqBadge = document.getElementById("vizHqBadge");
       const vizStatusText = document.getElementById("vizStatusText");
       const closeVizBtn = document.getElementById("closeVizBtn");
       const vizSleepWrap = document.getElementById("vizSleepWrap");
@@ -2880,25 +2880,16 @@
       }
 
       function syncHqUI() {
-        const isCurrentHq = isHqStation(currentStation);
-        const isArmed = hqOnly && !isCurrentHq;
         if (hqChip) {
           hqChip.classList.toggle("active", hqOnly);
           hqChip.setAttribute("aria-pressed", String(hqOnly));
         }
         if (vizHqBtn) {
-          vizHqBtn.classList.toggle("active", isCurrentHq);
-          vizHqBtn.classList.toggle("armed", isArmed);
+          vizHqBtn.classList.toggle("active", hqOnly);
           vizHqBtn.setAttribute("aria-pressed", String(hqOnly));
-          if (isCurrentHq) {
-            vizHqBtn.title = hqOnly
-              ? "Station HQ active (192 kbps et +) — filtre HQ actif"
-              : "Station HQ active (192 kbps et +) — cliquer pour activer le filtre HQ";
-          } else if (isArmed) {
-            vizHqBtn.title = "Filtre HQ armé — station actuelle < 192 kbps";
-          } else {
-            vizHqBtn.title = "HQ uniquement (192 kbps et +)";
-          }
+          vizHqBtn.title = hqOnly
+            ? "Filtre HQ actif (192 kbps et +) — cliquer pour désactiver"
+            : "HQ uniquement (192 kbps et +)";
         }
       }
 
@@ -2999,13 +2990,17 @@
 
       function updateVizDetails(station) {
         if (!station) {
-          vizDetails.textContent = "";
+          vizDetailsText.textContent = "";
+          if (vizHqBadge) vizHqBadge.hidden = true;
           globeTargetCoord = null;
           globeTargetIsoNum = null;
           return;
         }
         const parts = [station.country || station.countrycode || "International", formatBitrate(station.bitrate)];
-        vizDetails.textContent = parts.filter(Boolean).join(" • ");
+        vizDetailsText.textContent = parts.filter(Boolean).join(" • ");
+        if (vizHqBadge) {
+          vizHqBadge.hidden = !(Number(station?.bitrate) >= HQ_MIN_BITRATE);
+        }
         updateGlobeTarget(station);
       }
 
