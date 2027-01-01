@@ -1157,6 +1157,34 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* Toast discret pour le geste retour Android */
+    .back-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--player-height) + 16px);
+      transform: translateX(-50%) translateY(10px);
+      max-width: calc(100vw - 32px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 500;
+      text-align: center;
+      line-height: 1.35;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .back-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     /* Responsive */
     @media (max-width: 820px) {
       .search-row {
@@ -1570,6 +1598,8 @@
     </div>
   </div>
 
+  <div class="back-toast" id="backToast" role="status" aria-live="polite" aria-atomic="true"></div>
+
   <audio id="audioCors" preload="none" crossorigin="anonymous"></audio>
   <audio id="audioPlain" preload="none"></audio>
 
@@ -1646,6 +1676,8 @@
       const vizVolumeSlider = document.getElementById("vizVolumeSlider");
       const vizVolumeValue = document.getElementById("vizVolumeValue");
 
+      const backToast = document.getElementById("backToast");
+
       // State
       let currentTab = "explore";
       let selectedTag = "";
@@ -1683,17 +1715,93 @@
       let vizBarPeaks = new Float32Array(64);
       let vizWidth = 0;
       let vizHeight = 0;
-      let pushedPlayerHistory = false;
-      let pushedFavHistory = false;
+
+      // Centralized History & Android Back gesture state
+      const EXIT_GUARD_WINDOW_MS = 2000;
+      let guardInstalled = false;
+      let pendingBackCount = 0;
+      let lastBackWarnAt = 0;
+      let backToastTimerId = null;
+
+      function getHistoryView() {
+        return history.state && typeof history.state.view === "string"
+          ? history.state.view
+          : null;
+      }
+
+      function replaceHistoryView(view) {
+        try {
+          history.replaceState({ view }, "");
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function pushHistoryView(view) {
+        if (getHistoryView() === view) return false;
+        try {
+          history.pushState({ view }, "");
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function safeHistoryBack() {
+        try {
+          pendingBackCount++;
+          history.back();
+          return true;
+        } catch {
+          pendingBackCount = Math.max(0, pendingBackCount - 1);
+          return false;
+        }
+      }
+
+      function installHistoryGuard() {
+        if (guardInstalled) return;
+        guardInstalled = true;
+        const currentView = getHistoryView();
+        if (currentView === null || currentView === "explore") {
+          pushHistoryView("guard");
+        }
+      }
+
+      function showBackToast(message) {
+        if (!backToast) return;
+        backToast.textContent = message;
+        backToast.classList.add("visible");
+        if (backToastTimerId !== null) clearTimeout(backToastTimerId);
+        backToastTimerId = setTimeout(() => {
+          backToastTimerId = null;
+          backToast.classList.remove("visible");
+        }, EXIT_GUARD_WINDOW_MS);
+      }
+
+      function hideBackToast() {
+        if (!backToast) return;
+        if (backToastTimerId !== null) {
+          clearTimeout(backToastTimerId);
+          backToastTimerId = null;
+        }
+        backToast.classList.remove("visible");
+      }
+
+      function isRadioPlaying() {
+        if (!currentStation) return false;
+        const state = playerBar.dataset.state;
+        return state === "playing" || state === "loading";
+      }
 
       // Ensure base history state for Android Back gesture handling
-      try {
-        if (!history.state || !history.state.ondeView) {
-          history.replaceState({ ondeView: "explore" }, "");
-        }
-      } catch {
-        // ignore history errors in restricted contexts
+      if (getHistoryView() === null) {
+        replaceHistoryView("explore");
       }
+
+      // Push a guard entry on the very first user interaction so Chrome Android registers real history
+      window.addEventListener("pointerdown", installHistoryGuard, { once: true, capture: true });
+      window.addEventListener("click", installHistoryGuard, { once: true, capture: true });
 
       // Init state & UI
       applyVolume(volumeState.volume, volumeState.muted, false);
@@ -2734,20 +2842,12 @@
         renderStations();
 
         if (!fromPopState && prevTab !== tab) {
-          if (tab === "favorites" && !pushedFavHistory) {
-            try {
-              history.pushState({ ondeView: "favorites" }, "");
-              pushedFavHistory = true;
-            } catch {
-              // ignore
-            }
-          } else if (tab === "explore" && pushedFavHistory) {
-            pushedFavHistory = false;
-            try {
-              history.back();
-            } catch {
-              // ignore
-            }
+          lastBackWarnAt = 0;
+          hideBackToast();
+          if (tab === "favorites") {
+            pushHistoryView("favorites");
+          } else if (tab === "explore" && getHistoryView() === "favorites") {
+            safeHistoryBack();
           }
         }
       }
@@ -2776,19 +2876,14 @@
       function openVisualizer() {
         if (!currentStation || vizOpen) return;
         vizOpen = true;
+        lastBackWarnAt = 0;
+        hideBackToast();
         vizOverlay.classList.add("open");
         vizOverlay.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
         updateVizDetails(currentStation);
         updateVizFavUI();
-        if (!pushedPlayerHistory) {
-          try {
-            history.pushState({ ondeView: "player" }, "");
-            pushedPlayerHistory = true;
-          } catch {
-            // ignore
-          }
-        }
+        pushHistoryView("player");
         resizeVizCanvas();
         if (usingCors && audioCtx && audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
@@ -2806,15 +2901,8 @@
           cancelAnimationFrame(vizRafId);
           vizRafId = null;
         }
-        if (!fromPopState && pushedPlayerHistory) {
-          pushedPlayerHistory = false;
-          try {
-            history.back();
-          } catch {
-            // ignore
-          }
-        } else if (fromPopState) {
-          pushedPlayerHistory = false;
+        if (!fromPopState && getHistoryView() === "player") {
+          safeHistoryBack();
         }
       }
 
@@ -3294,15 +3382,38 @@
       });
 
       // Android Back gesture / browser history integration
-      window.addEventListener("popstate", (event) => {
+      window.addEventListener("popstate", () => {
+        if (pendingBackCount > 0) {
+          pendingBackCount--;
+          return;
+        }
+
+        // 1. Fermer le lecteur plein écran / visualiseur sans couper l'audio
         if (vizOpen) {
           closeVisualizer({ fromPopState: true });
           return;
         }
-        const targetView = event.state && event.state.ondeView;
-        if (currentTab === "favorites" && targetView !== "favorites") {
-          pushedFavHistory = false;
+
+        // 2. Revenir sur Explorer depuis l'onglet Favoris
+        if (currentTab === "favorites") {
           switchTab("explore", { fromPopState: true });
+          return;
+        }
+
+        // 3. Déjà sur Explorer : avertir une fois si une radio est en cours de lecture
+        if (isRadioPlaying()) {
+          const now = Date.now();
+          if (now - lastBackWarnAt < EXIT_GUARD_WINDOW_MS) {
+            lastBackWarnAt = 0;
+            hideBackToast();
+            if (getHistoryView() === "explore") {
+              safeHistoryBack();
+            }
+            return;
+          }
+          lastBackWarnAt = now;
+          pushHistoryView("guard");
+          showBackToast("Glisse vers le haut pour réduire sans couper la radio");
         }
       });
 
