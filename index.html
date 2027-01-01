@@ -286,7 +286,7 @@
       border-radius: var(--radius-md);
       color: var(--text);
       font-size: 0.9rem;
-      transition: border-color 0.2s, background 0.2s;
+      transition: border-color 0.2s, background 0.2s, opacity 0.2s;
     }
 
     .input {
@@ -339,6 +339,17 @@
       display: flex;
       align-items: center;
       margin: 0 -14px;
+      transition: opacity 0.2s;
+    }
+
+    .controls.search-global .select,
+    .controls.search-global .chips-row {
+      opacity: 0.45;
+    }
+
+    .controls.search-global .select:hover,
+    .controls.search-global .chips-row:hover {
+      opacity: 0.85;
     }
 
     .chips {
@@ -3061,6 +3072,7 @@
         activeAbortController = new AbortController();
 
         const name = searchInput.value.trim();
+        const isGlobalSearch = name.length > 0;
         const countrycode = countrySelect.value.trim();
         const tag = selectedTag.trim();
 
@@ -3071,9 +3083,12 @@
           hidebroken: "true",
         });
 
-        if (name) params.set("name", name);
-        if (countrycode) params.set("countrycode", countrycode);
-        if (tag) params.set("tag", tag);
+        if (isGlobalSearch) {
+          params.set("name", name);
+        } else {
+          if (countrycode) params.set("countrycode", countrycode);
+          if (tag) params.set("tag", tag);
+        }
 
         resultsInfo.textContent = "Recherche des stations en cours…";
         resultsHint.textContent = "";
@@ -4253,14 +4268,21 @@
         }
       });
 
+      function syncSearchMode() {
+        const isGlobal = searchInput.value.trim().length > 0;
+        controlsPanel.classList.toggle("search-global", isGlobal);
+      }
+
       searchForm.addEventListener("submit", (e) => {
         e.preventDefault();
         clearTimeout(debounceId);
+        syncSearchMode();
         fetchStations();
       });
 
       searchInput.addEventListener("input", () => {
         clearSearch.classList.toggle("visible", searchInput.value.length > 0);
+        syncSearchMode();
         clearTimeout(debounceId);
         debounceId = setTimeout(fetchStations, 400);
       });
@@ -4269,16 +4291,31 @@
         clearTimeout(debounceId);
         searchInput.value = "";
         clearSearch.classList.remove("visible");
+        syncSearchMode();
         searchInput.focus();
         fetchStations();
       });
 
-      countrySelect.addEventListener("change", fetchStations);
+      countrySelect.addEventListener("change", () => {
+        if (searchInput.value.length > 0) {
+          clearTimeout(debounceId);
+          searchInput.value = "";
+          clearSearch.classList.remove("visible");
+          syncSearchMode();
+        }
+        fetchStations();
+      });
 
       chips.forEach((chip) => {
         chip.addEventListener("click", () => {
           selectedTag = chip.dataset.tag || "";
           syncChips(selectedTag);
+          if (searchInput.value.length > 0) {
+            clearTimeout(debounceId);
+            searchInput.value = "";
+            clearSearch.classList.remove("visible");
+            syncSearchMode();
+          }
           fetchStations();
         });
       });
