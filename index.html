@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#09090B" />
+  <meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="dark light" />
   <title>Onde — Lecteur de Webradio</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -12,11 +14,17 @@
     :root {
       --bg: #09090B;
       --bg-elevated: #121215;
+      --controls-bg: rgba(18, 18, 21, 0.9);
+      --player-bg: rgba(12, 12, 15, 0.94);
       --surface: #18181C;
       --surface-hover: #1E1E24;
       --surface-active: #1D1A14;
       --border: rgba(255, 255, 255, 0.06);
       --border-strong: rgba(255, 255, 255, 0.12);
+      --hover-overlay: rgba(255, 255, 255, 0.07);
+      --hover-overlay-strong: rgba(255, 255, 255, 0.14);
+      --track-bg: rgba(255, 255, 255, 0.16);
+      --thumb-bg: #FFFFFF;
       --text: #F4F4F5;
       --text-secondary: #A1A1AA;
       --text-muted: #71717A;
@@ -25,10 +33,13 @@
       --accent-soft: rgba(245, 158, 11, 0.14);
       --accent-glow: rgba(245, 158, 11, 0.25);
       --accent-text: #09090B;
+      --accent-on-soft: #FCD34D;
+      --accent-on-soft-strong: #FDE68A;
       --success: #22c55e;
       --warning: #f59e0b;
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-text: #fecaca;
       --fav: #fb7185;
       --fav-soft: rgba(251, 113, 133, 0.14);
       --radius-sm: 8px;
@@ -37,10 +48,53 @@
       --player-height: 92px;
     }
 
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #FAFAFA;
+        --bg-elevated: #FFFFFF;
+        --controls-bg: rgba(255, 255, 255, 0.9);
+        --player-bg: rgba(255, 255, 255, 0.94);
+        --surface: #F4F4F5;
+        --surface-hover: #EAEAEF;
+        --surface-active: #FFFBEB;
+        --border: rgba(9, 9, 11, 0.08);
+        --border-strong: rgba(9, 9, 11, 0.14);
+        --hover-overlay: rgba(9, 9, 11, 0.06);
+        --hover-overlay-strong: rgba(9, 9, 11, 0.11);
+        --track-bg: rgba(9, 9, 11, 0.14);
+        --thumb-bg: #18181B;
+        --text: #09090B;
+        --text-secondary: #52525B;
+        --text-muted: #71717A;
+        --accent: #D97706;
+        --accent-hover: #B45309;
+        --accent-soft: rgba(217, 119, 6, 0.12);
+        --accent-glow: rgba(217, 119, 6, 0.24);
+        --accent-text: #FFFFFF;
+        --accent-on-soft: #B45309;
+        --accent-on-soft-strong: #92400E;
+        --danger-soft: rgba(239, 68, 68, 0.1);
+        --danger-text: #991B1B;
+        --fav: #E11D48;
+        --fav-soft: rgba(225, 29, 72, 0.1);
+      }
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input:not([type="range"]),
+    textarea {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
     }
 
     html, body {
@@ -153,7 +207,7 @@
       font-weight: 600;
       padding: 1px 7px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
+      background: var(--hover-overlay-strong);
       color: inherit;
     }
 
@@ -161,9 +215,15 @@
       background: rgba(9, 9, 11, 0.16);
     }
 
+    @media (prefers-color-scheme: light) {
+      .tab-btn.active .badge {
+        background: rgba(255, 255, 255, 0.24);
+      }
+    }
+
     /* Search & Filters */
     .controls {
-      background: rgba(18, 18, 21, 0.9);
+      background: var(--controls-bg);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
@@ -248,7 +308,7 @@
     }
 
     .clear-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--hover-overlay);
       color: var(--text);
     }
 
@@ -317,7 +377,7 @@
     .chip.active {
       background: var(--accent-soft);
       border-color: rgba(245, 158, 11, 0.42);
-      color: #FCD34D;
+      color: var(--accent-on-soft);
     }
 
     /* Status & Alert Banner */
@@ -378,7 +438,7 @@
       border-radius: var(--radius-md);
       background: var(--danger-soft);
       border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fecaca;
+      color: var(--danger-text);
       font-size: 0.9rem;
       margin-bottom: 16px;
     }
@@ -394,7 +454,7 @@
     }
 
     .alert-close {
-      color: #fca5a5;
+      color: var(--danger-text);
       padding: 4px;
       border-radius: 6px;
       display: grid;
@@ -448,7 +508,7 @@
       flex-shrink: 0;
       font-weight: 700;
       font-size: 0.9rem;
-      color: #FCD34D;
+      color: var(--accent-on-soft);
     }
 
     .station-avatar img {
@@ -488,7 +548,7 @@
     }
 
     .station-card.active .station-name {
-      color: #FDE68A;
+      color: var(--accent-on-soft-strong);
     }
 
     .station-tags {
@@ -532,7 +592,7 @@
     }
 
     .fav-btn:hover {
-      background: rgba(255, 255, 255, 0.07);
+      background: var(--hover-overlay);
       color: var(--fav);
     }
 
@@ -571,7 +631,7 @@
     .spinner {
       width: 24px;
       height: 24px;
-      border: 2.5px solid rgba(255, 255, 255, 0.16);
+      border: 2.5px solid var(--track-bg);
       border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
@@ -620,7 +680,7 @@
       right: 0;
       bottom: 0;
       height: var(--player-height);
-      background: rgba(12, 12, 15, 0.94);
+      background: var(--player-bg);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-top: 1px solid var(--border-strong);
@@ -714,7 +774,7 @@
     }
 
     .player-bar[data-state="error"] .player-status {
-      color: #fca5a5;
+      color: var(--danger-text);
     }
 
     @keyframes pulse {
@@ -760,7 +820,7 @@
       height: 24px;
       display: grid;
       place-items: center;
-      color: var(--accent-hover);
+      color: var(--accent-on-soft);
     }
 
     .player-indicator .spinner {
@@ -788,7 +848,7 @@
     }
 
     .icon-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--hover-overlay);
       color: var(--text);
     }
 
@@ -806,12 +866,12 @@
     }
 
     .cast-btn.connected {
-      color: var(--accent-hover);
+      color: var(--accent-on-soft);
       background: var(--accent-soft);
     }
 
     .cast-btn.connected:hover {
-      color: #FDE68A;
+      color: var(--accent-on-soft-strong);
       background: rgba(245, 158, 11, 0.24);
     }
 
@@ -823,8 +883,8 @@
       display: flex;
       flex-direction: column;
       background:
-        radial-gradient(800px 520px at 50% 45%, rgba(245, 158, 11, 0.1), transparent 65%),
-        #09090B;
+        radial-gradient(800px 520px at 50% 45%, rgba(245, 158, 11, 0.12), transparent 65%),
+        var(--bg);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.22s ease;
@@ -862,7 +922,7 @@
       overflow: hidden;
       flex-shrink: 0;
       font-weight: 700;
-      color: #FCD34D;
+      color: var(--accent-on-soft);
     }
 
     .viz-art img {
@@ -897,14 +957,14 @@
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(245, 158, 11, 0.14);
+      background: var(--accent-soft);
       border: 1px solid rgba(245, 158, 11, 0.35);
-      color: #FDE68A;
+      color: var(--accent-on-soft-strong);
       white-space: nowrap;
     }
 
     .viz-pill.generative {
-      background: rgba(255, 255, 255, 0.06);
+      background: var(--hover-overlay);
       border-color: var(--border-strong);
       color: var(--text-secondary);
     }
@@ -916,7 +976,7 @@
       height: 38px;
       padding: 0 14px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--hover-overlay);
       border: 1px solid var(--border-strong);
       color: var(--text);
       font-size: 0.84rem;
@@ -926,7 +986,7 @@
     }
 
     .viz-close:hover {
-      background: rgba(255, 255, 255, 0.14);
+      background: var(--hover-overlay-strong);
     }
 
     .viz-stage {
@@ -951,13 +1011,13 @@
       height: 96px;
       border-radius: 50%;
       overflow: hidden;
-      background: rgba(18, 18, 21, 0.9);
-      border: 2px solid rgba(255, 255, 255, 0.12);
+      background: var(--controls-bg);
+      border: 2px solid var(--border-strong);
       display: none;
       place-items: center;
       font-size: 1.5rem;
       font-weight: 700;
-      color: #FDE68A;
+      color: var(--accent-on-soft-strong);
       pointer-events: none;
       box-shadow: 0 0 36px rgba(245, 158, 11, 0.22);
     }
@@ -984,7 +1044,7 @@
 
     .viz-modes {
       display: inline-flex;
-      background: rgba(255, 255, 255, 0.06);
+      background: var(--hover-overlay);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 4px;
@@ -1022,7 +1082,7 @@
       width: 110px;
       height: 5px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
+      background: var(--track-bg);
       outline: none;
       cursor: pointer;
     }
@@ -1033,7 +1093,7 @@
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: #fff;
+      background: var(--thumb-bg);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
       cursor: pointer;
       transition: transform 0.1s;
@@ -1048,7 +1108,7 @@
       height: 14px;
       border: none;
       border-radius: 50%;
-      background: #fff;
+      background: var(--thumb-bg);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
       cursor: pointer;
     }
@@ -1714,10 +1774,17 @@
           ? [{ src: logoUrl }]
           : [{ src: fallbackIconUrl, sizes: "128x128", type: "image/svg+xml" }];
 
+        const firstTag = (station.tags || "")
+          .split(",")
+          .map((t) => t.trim())
+          .find(Boolean);
+        const artistParts = [station.country, firstTag].filter(Boolean);
+        const artist = artistParts.length > 0 ? artistParts.join(" • ") : "En direct";
+
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
             title: station.name || "Station sans nom",
-            artist: "",
+            artist,
             album: "Onde",
             artwork,
           });
@@ -2675,7 +2742,8 @@
           if (bh > vizBarPeaks[i]) vizBarPeaks[i] = bh;
           else vizBarPeaks[i] = Math.max(4, vizBarPeaks[i] - 2.2);
 
-          vizCtx.fillStyle = "rgba(255, 255, 255, 0.65)";
+          const isLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+          vizCtx.fillStyle = isLight ? "rgba(24, 24, 27, 0.45)" : "rgba(255, 255, 255, 0.65)";
           vizCtx.fillRect(x, baseY - vizBarPeaks[i] - 6, barW, 2.5);
           vizCtx.fillStyle = grad;
         }
