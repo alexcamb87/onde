@@ -442,6 +442,11 @@
       cursor: not-allowed;
     }
 
+    .btn-subtle[hidden],
+    #resultsHint[hidden] {
+      display: none;
+    }
+
     .alert {
       display: none;
       align-items: center;
@@ -1213,6 +1218,28 @@
       background: var(--hover-overlay-strong);
     }
 
+    .viz-transport .icon-btn.is-loading {
+      position: relative;
+      color: var(--accent-on-soft);
+      opacity: 0.85;
+      cursor: wait;
+    }
+
+    .viz-transport .icon-btn.is-loading svg {
+      visibility: hidden;
+    }
+
+    .viz-transport .icon-btn.is-loading::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--track-bg);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
     .viz-transport .play-btn {
       width: 66px;
       height: 66px;
@@ -1631,7 +1658,7 @@
       </div>
 
       <div class="viz-transport">
-        <button type="button" class="icon-btn" id="vizRandomBtn" aria-label="Station aléatoire" title="Station aléatoire">
+        <button type="button" class="icon-btn" id="vizRandomBtn" aria-label="Station aléatoire mondiale" title="Station aléatoire mondiale (hors infos/talk)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="16 3 21 3 21 8" />
             <line x1="4" y1="20" x2="21" y2="3" />
@@ -1769,6 +1796,7 @@
       let stations = [];
       let currentStation = null;
       let currentStreamUrl = "";
+      let isFetchingRandom = false;
       let loadTimeoutId = null;
       let debounceId = null;
       let activeAbortController = null;
@@ -2945,6 +2973,7 @@
 
         resultsInfo.textContent = "Recherche des stations en cours…";
         resultsHint.textContent = "";
+        resultsHint.hidden = true;
         resultsContainer.innerHTML = `
           <div class="state-box">
             <span class="spinner"></span>
@@ -2984,6 +3013,89 @@
       }
 
       // Discovery: Random, Previous & Next station
+      const EXCLUDED_RANDOM_STATION_RE = /(?:news|actualit|speech|spoken|weather|traffic|sport|journal|podcast|audiobook|franceinfo|radio\s*france\s*info|bbc\s*world\s*service|euronews|cnews|newstalk|talkradio|talkshow|infonews)|\b(?:talk|talks|info|infos|polit\w*|meteo|circulation|debat\w*|chronique\w*|commentary|bulletin|bfm|lci|cnn|msnbc|npr|rfi)\b/;
+
+      function isExcludedTalkOrNewsStation(station) {
+        const raw = `${station.name || ""} ${station.tags || ""}`;
+        const normalized = raw
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        return EXCLUDED_RANDOM_STATION_RE.test(normalized);
+      }
+
+      async function playGlobalRandomStation() {
+        if (isFetchingRandom) return;
+        isFetchingRandom = true;
+        vizRandomBtn.disabled = true;
+        vizRandomBtn.classList.add("is-loading");
+        vizRandomBtn.setAttribute("aria-busy", "true");
+
+        const MAX_ATTEMPTS = 5;
+        const BATCH_LIMIT = 40;
+        const currentUuid = currentStation ? currentStation.stationuuid : "";
+        let lastError = null;
+        let picked = null;
+
+        try {
+          for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            const order = Math.random() < 0.5 ? "votes" : "clickcount";
+            const maxOffset = attempt < 3 ? 2500 : 1000;
+            const offset = Math.floor(Math.random() * maxOffset);
+            const params = new URLSearchParams({
+              limit: String(BATCH_LIMIT),
+              offset: String(offset),
+              order,
+              reverse: "true",
+              hidebroken: "true",
+              is_https: "true",
+            });
+
+            try {
+              const response = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
+                headers: { Accept: "application/json" },
+              });
+              if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+              }
+              const data = await response.json();
+              if (!Array.isArray(data) || data.length === 0) continue;
+
+              const candidates = data.filter((station) => {
+                if (!station || !station.stationuuid) return false;
+                if (currentUuid && station.stationuuid === currentUuid) return false;
+                if (!getStreamUrl(station) || !isStationHttps(station)) return false;
+                if (station.lastcheckok === 0) return false;
+                if (isExcludedTalkOrNewsStation(station)) return false;
+                return true;
+              });
+
+              if (candidates.length > 0) {
+                picked = candidates[Math.floor(Math.random() * candidates.length)];
+                break;
+              }
+            } catch (err) {
+              lastError = err;
+            }
+          }
+
+          if (picked) {
+            playStation(picked);
+          } else {
+            showAlert(
+              lastError
+                ? "Impossible de contacter Radio Browser pour choisir une station aléatoire."
+                : "Aucune station aléatoire valide trouvée après plusieurs essais."
+            );
+          }
+        } finally {
+          isFetchingRandom = false;
+          vizRandomBtn.classList.remove("is-loading");
+          vizRandomBtn.removeAttribute("aria-busy");
+          vizRandomBtn.disabled = false;
+        }
+      }
+
       function playRandomStation() {
         const list = getCurrentList();
         if (list.length === 0) return;
@@ -3018,23 +3130,27 @@
       // Render station list
       function renderStations() {
         const list = getCurrentList();
-        randomBtn.disabled = list.length === 0;
-        vizRandomBtn.disabled = list.length === 0;
+        const isFavorites = currentTab === "favorites";
+        randomBtn.hidden = isFavorites;
+        randomBtn.disabled = isFavorites || list.length === 0;
+        vizRandomBtn.disabled = isFetchingRandom;
         vizPrevBtn.disabled = list.length === 0;
         vizNextBtn.disabled = list.length === 0;
 
-        if (currentTab === "favorites") {
+        if (isFavorites) {
           resultsInfo.textContent =
             list.length > 0
               ? `${list.length} station${list.length > 1 ? "s" : ""} en favori`
               : "Aucun favori";
           resultsHint.textContent = "Sauvegardés localement sur cet appareil";
+          resultsHint.hidden = false;
         } else {
           resultsInfo.textContent =
             list.length > 0
               ? `${list.length} station${list.length > 1 ? "s" : ""} trouvée${list.length > 1 ? "s" : ""}`
               : "0 résultat";
           resultsHint.textContent = "";
+          resultsHint.hidden = true;
         }
 
         if (list.length === 0) {
@@ -3912,7 +4028,7 @@
       tabFavorites.addEventListener("click", () => switchTab("favorites"));
 
       randomBtn.addEventListener("click", playRandomStation);
-      vizRandomBtn.addEventListener("click", playRandomStation);
+      vizRandomBtn.addEventListener("click", playGlobalRandomStation);
       vizPrevBtn.addEventListener("click", playPreviousStation);
       vizNextBtn.addEventListener("click", playNextStation);
       vizFavBtn.addEventListener("click", () => {
