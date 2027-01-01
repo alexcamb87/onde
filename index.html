@@ -277,11 +277,54 @@
       transform: scale(0.98);
     }
 
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+
     .chips {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+    }
+
+    .https-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .https-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .https-toggle input {
+      accent-color: var(--success);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .https-toggle.is-checked {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.1);
+      color: #86efac;
     }
 
     .chips-label {
@@ -319,11 +362,138 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 12px;
-      min-height: 24px;
+      min-height: 30px;
       font-size: 0.88rem;
       color: var(--text-secondary);
+    }
+
+    .results-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-subtle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn-subtle:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: rgba(124, 92, 255, 0.5);
+    }
+
+    .btn-subtle:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-subtle:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Similar Stations Row */
+    .similar-section {
+      display: none;
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      background: rgba(18, 22, 31, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .similar-section.visible {
+      display: block;
+    }
+
+    .similar-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .similar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .similar-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      text-align: left;
+      min-width: 0;
+    }
+
+    .similar-card:hover {
+      background: var(--surface-hover);
+      border-color: rgba(124, 92, 255, 0.45);
+    }
+
+    .similar-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #c4b5fd;
+    }
+
+    .similar-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .similar-meta {
+      min-width: 0;
+    }
+
+    .similar-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .similar-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .alert {
@@ -749,8 +919,214 @@
       color: var(--text);
     }
 
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
     .icon-btn.muted {
       color: var(--danger);
+    }
+
+    /* Fullscreen Visualizer Overlay */
+    .viz-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(900px 600px at 50% 45%, rgba(124, 92, 255, 0.22), transparent 65%),
+        radial-gradient(700px 500px at 80% 80%, rgba(91, 140, 255, 0.14), transparent 60%),
+        #07090e;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .viz-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .viz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 24px;
+      z-index: 2;
+    }
+
+    .viz-station {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .viz-art {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: 700;
+      color: #c4b5fd;
+    }
+
+    .viz-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .viz-meta {
+      min-width: 0;
+    }
+
+    .viz-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viz-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .viz-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.2);
+      border: 1px solid rgba(124, 92, 255, 0.4);
+      color: #ddd6fe;
+      white-space: nowrap;
+    }
+
+    .viz-pill.generative {
+      background: rgba(91, 140, 255, 0.16);
+      border-color: rgba(91, 140, 255, 0.4);
+      color: #bfdbfe;
+    }
+
+    .viz-close {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 500;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .viz-close:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .viz-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #vizCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viz-center-art {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(18, 22, 31, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      display: none;
+      place-items: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ddd6fe;
+      pointer-events: none;
+      box-shadow: 0 0 36px rgba(124, 92, 255, 0.35);
+    }
+
+    .viz-center-art.visible {
+      display: grid;
+    }
+
+    .viz-center-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .viz-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 18px 24px 24px;
+      z-index: 2;
+    }
+
+    .viz-modes {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .viz-mode-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .viz-mode-btn:hover {
+      color: var(--text);
+    }
+
+    .viz-mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .viz-transport {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
 
     .volume-slider {
@@ -857,6 +1233,20 @@
         flex: 1;
         width: auto;
       }
+
+      .viz-header,
+      .viz-footer {
+        padding: 14px 16px;
+      }
+
+      .viz-footer {
+        justify-content: center;
+      }
+
+      .viz-center-art {
+        width: 76px;
+        height: 76px;
+      }
     }
   </style>
 </head>
@@ -958,18 +1348,25 @@
         </button>
       </form>
 
-      <div class="chips" role="group" aria-label="Genres rapides">
-        <span class="chips-label">Genres :</span>
-        <button type="button" class="chip active" data-tag="">Tous</button>
-        <button type="button" class="chip" data-tag="hip-hop">Hip-hop</button>
-        <button type="button" class="chip" data-tag="jazz">Jazz</button>
-        <button type="button" class="chip" data-tag="lofi">Lofi</button>
-        <button type="button" class="chip" data-tag="rock">Rock</button>
-        <button type="button" class="chip" data-tag="electronic">Electro</button>
-        <button type="button" class="chip" data-tag="news">Info</button>
-        <button type="button" class="chip" data-tag="pop">Pop</button>
-        <button type="button" class="chip" data-tag="classical">Classique</button>
-        <button type="button" class="chip" data-tag="ambient">Ambient</button>
+      <div class="chips-row">
+        <div class="chips" role="group" aria-label="Genres rapides">
+          <span class="chips-label">Genres :</span>
+          <button type="button" class="chip active" data-tag="">Tous</button>
+          <button type="button" class="chip" data-tag="hip-hop">Hip-hop</button>
+          <button type="button" class="chip" data-tag="jazz">Jazz</button>
+          <button type="button" class="chip" data-tag="lofi">Lofi</button>
+          <button type="button" class="chip" data-tag="rock">Rock</button>
+          <button type="button" class="chip" data-tag="electronic">Electro</button>
+          <button type="button" class="chip" data-tag="news">Info</button>
+          <button type="button" class="chip" data-tag="pop">Pop</button>
+          <button type="button" class="chip" data-tag="classical">Classique</button>
+          <button type="button" class="chip" data-tag="ambient">Ambient</button>
+        </div>
+
+        <label class="https-toggle is-checked" id="httpsToggleLabel" title="Masquer les flux HTTP non chiffrés">
+          <input type="checkbox" id="httpsOnlyToggle" checked />
+          <span>HTTPS uniquement</span>
+        </label>
       </div>
     </section>
 
@@ -991,8 +1388,25 @@
 
     <div class="results-header">
       <span id="resultsInfo">Chargement des stations…</span>
-      <span id="resultsHint">Cliquez sur une station pour lancer l'écoute</span>
+      <div class="results-actions">
+        <span id="resultsHint">Cliquez sur une station pour lancer l'écoute</span>
+        <button type="button" class="btn-subtle" id="randomBtn" disabled title="Lancer une station aléatoire dans la sélection">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 3 21 3 21 8" />
+            <line x1="4" y1="20" x2="21" y2="3" />
+            <polyline points="21 16 21 21 16 21" />
+            <line x1="15" y1="15" x2="21" y2="21" />
+            <line x1="4" y1="4" x2="9" y2="9" />
+          </svg>
+          <span>Aléatoire</span>
+        </button>
+      </div>
     </div>
+
+    <section class="similar-section" id="similarSection" aria-label="Stations similaires">
+      <div class="similar-title">Similaires</div>
+      <div class="similar-grid" id="similarGrid"></div>
+    </section>
 
     <main id="resultsContainer" class="station-list" aria-live="polite"></main>
   </div>
@@ -1033,7 +1447,17 @@
       </div>
 
       <div class="volume-control">
-        <button type="button" class="icon-btn" id="muteBtn" aria-label="Muet" title="Muet">
+        <button type="button" class="icon-btn" id="openVizBtn" disabled aria-label="Visualiseur plein écran" title="Visualiseur plein écran">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h2" />
+            <path d="M6 8v8" />
+            <path d="M10 4v16" />
+            <path d="M14 9v6" />
+            <path d="M18 6v12" />
+            <path d="M22 12h-0.01" />
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Muet" title="Muet (M)">
           <svg id="volHighIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
@@ -1060,13 +1484,97 @@
     </div>
   </footer>
 
-  <audio id="audioPlayer" preload="none"></audio>
+  <!-- Visualiseur plein écran -->
+  <div class="viz-overlay" id="vizOverlay" role="dialog" aria-modal="true" aria-label="Visualiseur audio plein écran" aria-hidden="true">
+    <div class="viz-header">
+      <div class="viz-station">
+        <div class="viz-art" id="vizArt"></div>
+        <div class="viz-meta">
+          <div class="viz-name" id="vizTitle">Aucune station</div>
+          <div class="viz-status-row">
+            <span id="vizStatusText">En attente</span>
+            <span class="viz-pill" id="vizSourceBadge">Audio réactif</span>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="viz-close" id="closeVizBtn" aria-label="Fermer le visualiseur">
+        <span>Fermer</span>
+        <span style="opacity:0.6;font-size:0.76rem;">Esc</span>
+      </button>
+    </div>
+
+    <div class="viz-stage" id="vizStage">
+      <canvas id="vizCanvas"></canvas>
+      <div class="viz-center-art" id="vizCenterArt"></div>
+    </div>
+
+    <div class="viz-footer">
+      <div class="viz-modes" role="tablist" aria-label="Style du visualiseur">
+        <button type="button" class="viz-mode-btn active" data-viz="bars" role="tab" aria-selected="true">Barres</button>
+        <button type="button" class="viz-mode-btn" data-viz="wave" role="tab" aria-selected="false">Oscilloscope</button>
+        <button type="button" class="viz-mode-btn" data-viz="ring" role="tab" aria-selected="false">Anneau</button>
+      </div>
+
+      <div class="viz-transport">
+        <button type="button" class="btn-subtle" id="vizRandomBtn" title="Station aléatoire">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 3 21 3 21 8" />
+            <line x1="4" y1="20" x2="21" y2="3" />
+            <polyline points="21 16 21 21 16 21" />
+            <line x1="15" y1="15" x2="21" y2="21" />
+            <line x1="4" y1="4" x2="9" y2="9" />
+          </svg>
+          <span>Aléatoire</span>
+        </button>
+        <button type="button" class="play-btn" id="vizPlayPauseBtn" aria-label="Lecture / Pause">
+          <svg id="vizPlayIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" />
+          </svg>
+          <svg id="vizPauseIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+            <rect x="6" y="5" width="4.5" height="14" rx="1.2" />
+            <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="volume-control">
+        <button type="button" class="icon-btn" id="vizMuteBtn" aria-label="Muet" title="Muet (M)">
+          <svg id="vizVolHighIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="vizVolMuteIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+        <input
+          type="range"
+          class="volume-slider"
+          id="vizVolumeSlider"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.8"
+          aria-label="Volume"
+        />
+        <span class="volume-value" id="vizVolumeValue">80%</span>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audioCors" preload="none" crossorigin="anonymous"></audio>
+  <audio id="audioPlain" preload="none"></audio>
 
   <script>
     (() => {
       const API_BASE = "https://de1.api.radio-browser.info/json";
       const STORAGE_FAVS = "onde_webradio_favorites_v1";
       const STORAGE_VOL = "onde_webradio_volume_v1";
+      const STORAGE_HTTPS = "onde_webradio_https_only_v1";
+      const STORAGE_VIZ = "onde_webradio_viz_mode_v1";
       const LOAD_TIMEOUT_MS = 15000;
 
       // DOM elements
@@ -1080,6 +1588,8 @@
       const countrySelect = document.getElementById("countrySelect");
       const tagSelect = document.getElementById("tagSelect");
       const chips = Array.from(document.querySelectorAll(".chip"));
+      const httpsOnlyToggle = document.getElementById("httpsOnlyToggle");
+      const httpsToggleLabel = document.getElementById("httpsToggleLabel");
 
       const alertBanner = document.getElementById("alertBanner");
       const alertText = document.getElementById("alertText");
@@ -1087,9 +1597,15 @@
 
       const resultsInfo = document.getElementById("resultsInfo");
       const resultsHint = document.getElementById("resultsHint");
+      const randomBtn = document.getElementById("randomBtn");
+      const similarSection = document.getElementById("similarSection");
+      const similarGrid = document.getElementById("similarGrid");
       const resultsContainer = document.getElementById("resultsContainer");
 
-      const audio = document.getElementById("audioPlayer");
+      const audioCors = document.getElementById("audioCors");
+      const audioPlain = document.getElementById("audioPlain");
+      let activeAudio = audioCors;
+
       const playerBar = document.getElementById("playerBar");
       const playerArt = document.getElementById("playerArt");
       const playerTitle = document.getElementById("playerTitle");
@@ -1098,27 +1614,71 @@
       const playPauseBtn = document.getElementById("playPauseBtn");
       const playIcon = document.getElementById("playIcon");
       const pauseIcon = document.getElementById("pauseIcon");
+      const openVizBtn = document.getElementById("openVizBtn");
       const muteBtn = document.getElementById("muteBtn");
       const volHighIcon = document.getElementById("volHighIcon");
       const volMuteIcon = document.getElementById("volMuteIcon");
       const volumeSlider = document.getElementById("volumeSlider");
       const volumeValue = document.getElementById("volumeValue");
 
+      // Visualizer DOM
+      const vizOverlay = document.getElementById("vizOverlay");
+      const vizArt = document.getElementById("vizArt");
+      const vizTitle = document.getElementById("vizTitle");
+      const vizStatusText = document.getElementById("vizStatusText");
+      const vizSourceBadge = document.getElementById("vizSourceBadge");
+      const closeVizBtn = document.getElementById("closeVizBtn");
+      const vizStage = document.getElementById("vizStage");
+      const vizCanvas = document.getElementById("vizCanvas");
+      const vizCtx = vizCanvas.getContext("2d");
+      const vizCenterArt = document.getElementById("vizCenterArt");
+      const vizModeBtns = Array.from(document.querySelectorAll(".viz-mode-btn"));
+      const vizRandomBtn = document.getElementById("vizRandomBtn");
+      const vizPlayPauseBtn = document.getElementById("vizPlayPauseBtn");
+      const vizPlayIcon = document.getElementById("vizPlayIcon");
+      const vizPauseIcon = document.getElementById("vizPauseIcon");
+      const vizMuteBtn = document.getElementById("vizMuteBtn");
+      const vizVolHighIcon = document.getElementById("vizVolHighIcon");
+      const vizVolMuteIcon = document.getElementById("vizVolMuteIcon");
+      const vizVolumeSlider = document.getElementById("vizVolumeSlider");
+      const vizVolumeValue = document.getElementById("vizVolumeValue");
+
       // State
       let currentTab = "explore";
+      let rawStations = [];
       let stations = [];
       let currentStation = null;
+      let currentStreamUrl = "";
       let loadTimeoutId = null;
       let debounceId = null;
       let activeAbortController = null;
+      let similarAbortController = null;
       let favorites = loadFavorites();
+      let httpsOnly = loadHttpsOnly();
+      let volumeState = loadVolume();
 
-      // Init volume
-      const savedVol = loadVolume();
-      audio.volume = savedVol.volume;
-      audio.muted = savedVol.muted;
-      volumeSlider.value = String(savedVol.volume);
-      updateVolumeUI();
+      // Web Audio / Visualizer state
+      let audioCtx = null;
+      let analyser = null;
+      let mediaSource = null;
+      let freqData = null;
+      let timeData = null;
+      let usingCors = true;
+      let corsFallbackTriggered = false;
+      let useGenerative = false;
+      let silentFrames = 0;
+      let vizOpen = false;
+      let vizRafId = null;
+      let vizMode = loadVizMode();
+      let vizBarPeaks = new Float32Array(64);
+      let vizWidth = 0;
+      let vizHeight = 0;
+
+      // Init state & UI
+      httpsOnlyToggle.checked = httpsOnly;
+      httpsToggleLabel.classList.toggle("is-checked", httpsOnly);
+      applyVolume(volumeState.volume, volumeState.muted, false);
+      setVizMode(vizMode, false);
       updateFavCount();
 
       // Storage helpers
@@ -1158,12 +1718,109 @@
       function saveVolume() {
         try {
           localStorage.setItem(STORAGE_VOL, JSON.stringify({
-            volume: audio.volume,
-            muted: audio.muted,
+            volume: volumeState.volume,
+            muted: volumeState.muted,
           }));
         } catch {
           // ignore storage errors
         }
+      }
+
+      function loadHttpsOnly() {
+        try {
+          const raw = localStorage.getItem(STORAGE_HTTPS);
+          if (raw === null) return true;
+          return raw === "1";
+        } catch {
+          return true;
+        }
+      }
+
+      function saveHttpsOnly() {
+        try {
+          localStorage.setItem(STORAGE_HTTPS, httpsOnly ? "1" : "0");
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      function loadVizMode() {
+        try {
+          const raw = localStorage.getItem(STORAGE_VIZ);
+          if (raw === "bars" || raw === "wave" || raw === "ring") return raw;
+        } catch {
+          // ignore
+        }
+        return "bars";
+      }
+
+      function saveVizMode() {
+        try {
+          localStorage.setItem(STORAGE_VIZ, vizMode);
+        } catch {
+          // ignore
+        }
+      }
+
+      function applyVolume(volume, muted, persist = true) {
+        const v = Math.min(1, Math.max(0, Number(volume)));
+        volumeState = { volume: v, muted: Boolean(muted) };
+        [audioCors, audioPlain].forEach((el) => {
+          el.volume = volumeState.volume;
+          el.muted = volumeState.muted;
+        });
+        volumeSlider.value = String(volumeState.volume);
+        vizVolumeSlider.value = String(volumeState.volume);
+        updateVolumeUI();
+        if (persist) saveVolume();
+      }
+
+      // Stream URL helpers (prioritize HTTPS + deduplicate by name)
+      function getStreamUrl(station) {
+        const resolved = (station.url_resolved || "").trim();
+        const fallback = (station.url || "").trim();
+        if (/^https:\/\//i.test(resolved)) return resolved;
+        if (/^https:\/\//i.test(fallback)) return fallback;
+        return resolved || fallback;
+      }
+
+      function isHttpsUrl(url) {
+        return /^https:\/\//i.test((url || "").trim());
+      }
+
+      function normalizeName(name) {
+        return (name || "").trim().toLowerCase().replace(/\s+/g, " ");
+      }
+
+      function processStations(list) {
+        const bestByName = new Map();
+
+        for (const station of list) {
+          const url = getStreamUrl(station);
+          if (!url) continue;
+          const https = isHttpsUrl(url);
+          if (httpsOnly && !https) continue;
+
+          const key = normalizeName(station.name) || station.stationuuid;
+          const existing = bestByName.get(key);
+          if (!existing) {
+            bestByName.set(key, { station, https, bitrate: Number(station.bitrate) || 0, votes: Number(station.votes) || 0 });
+            continue;
+          }
+
+          const bitrate = Number(station.bitrate) || 0;
+          const votes = Number(station.votes) || 0;
+          const isBetter =
+            (https && !existing.https) ||
+            (https === existing.https && bitrate > existing.bitrate) ||
+            (https === existing.https && bitrate === existing.bitrate && votes > existing.votes);
+
+          if (isBetter) {
+            bestByName.set(key, { station, https, bitrate, votes });
+          }
+        }
+
+        return Array.from(bestByName.values()).map((entry) => entry.station);
       }
 
       function isFavorite(uuid) {
@@ -1248,12 +1905,15 @@
       function setPlayerState(state, statusMessage) {
         playerBar.dataset.state = state;
         playerStatusText.textContent = statusMessage;
+        vizStatusText.textContent = statusMessage;
 
         const isPlaying = state === "playing";
         const isLoading = state === "loading";
 
         playIcon.style.display = isPlaying || isLoading ? "none" : "block";
         pauseIcon.style.display = isPlaying || isLoading ? "block" : "none";
+        vizPlayIcon.style.display = isPlaying || isLoading ? "none" : "block";
+        vizPauseIcon.style.display = isPlaying || isLoading ? "block" : "none";
 
         if (isLoading) {
           playerIndicator.innerHTML = '<span class="spinner"></span>';
@@ -1262,6 +1922,8 @@
         } else {
           playerIndicator.innerHTML = "";
         }
+
+        updateVizBadge();
 
         // Update active card visual overlay
         document.querySelectorAll(".station-card").forEach((card) => {
@@ -1288,54 +1950,96 @@
       }
 
       function updateVolumeUI() {
-        const effective = audio.muted ? 0 : audio.volume;
-        volumeValue.textContent = `${Math.round(effective * 100)}%`;
-        const isMuted = audio.muted || audio.volume === 0;
+        const effective = volumeState.muted ? 0 : volumeState.volume;
+        const pct = `${Math.round(effective * 100)}%`;
+        volumeValue.textContent = pct;
+        vizVolumeValue.textContent = pct;
+        const isMuted = volumeState.muted || volumeState.volume === 0;
         volHighIcon.style.display = isMuted ? "none" : "block";
         volMuteIcon.style.display = isMuted ? "block" : "none";
+        vizVolHighIcon.style.display = isMuted ? "none" : "block";
+        vizVolMuteIcon.style.display = isMuted ? "block" : "none";
         muteBtn.classList.toggle("muted", isMuted);
+        vizMuteBtn.classList.toggle("muted", isMuted);
       }
 
-      // Playback
-      function playStation(station) {
-        hideAlert();
-        clearLoadTimeout();
-
-        const streamUrl = (station.url_resolved || station.url || "").trim();
-        if (!streamUrl) {
-          currentStation = station;
-          playerTitle.textContent = station.name || "Station sans nom";
-          setPlayerState("error", "Aucun flux audio disponible pour cette station.");
-          showAlert(`La station « ${station.name} » ne possède pas d'URL de flux valide.`);
-          return;
+      function updateVizBadge() {
+        if (useGenerative || !usingCors) {
+          vizSourceBadge.textContent = "Animation générative";
+          vizSourceBadge.classList.add("generative");
+        } else {
+          vizSourceBadge.textContent = "Audio réactif";
+          vizSourceBadge.classList.remove("generative");
         }
+      }
 
-        currentStation = station;
-        playPauseBtn.disabled = false;
-        playerTitle.textContent = station.name || "Station sans nom";
-        createStationArt(station, playerArt);
-
-        setPlayerState("loading", "Connexion au flux en cours…");
-
+      // Web Audio setup (only on audioCors; audioPlain stays untainted so audio never goes silent)
+      function ensureAudioGraph() {
+        if (audioCtx) {
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return true;
+        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) {
+          useGenerative = true;
+          updateVizBadge();
+          return false;
+        }
         try {
-          audio.pause();
-          audio.removeAttribute("src");
-          audio.load();
-          audio.src = streamUrl;
+          audioCtx = new Ctx();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.82;
+          mediaSource = audioCtx.createMediaElementSource(audioCors);
+          mediaSource.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          timeData = new Uint8Array(analyser.fftSize);
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return true;
         } catch {
-          handleStreamError("URL de flux invalide ou bloquée par le navigateur.");
+          useGenerative = true;
+          updateVizBadge();
+          return false;
+        }
+      }
+
+      function resetAudioEl(el) {
+        el.pause();
+        el.removeAttribute("src");
+        el.load();
+      }
+
+      function fallbackToPlain(station, streamUrl) {
+        if (!currentStation || currentStation.stationuuid !== station.stationuuid) return;
+        if (corsFallbackTriggered) {
+          handleStreamError("Impossible de lire ce flux (hors ligne, format non supporté ou bloqué).");
           return;
         }
+        corsFallbackTriggered = true;
+        usingCors = false;
+        useGenerative = true;
+        silentFrames = 0;
+        resetAudioEl(audioCors);
+        activeAudio = audioPlain;
+        updateVizBadge();
 
+        clearLoadTimeout();
+        setPlayerState("loading", "Connexion au flux en cours…");
         loadTimeoutId = setTimeout(() => {
           if (playerBar.dataset.state === "loading") {
             handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
           }
         }, LOAD_TIMEOUT_MS);
 
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch((err) => {
+        audioPlain.src = streamUrl;
+        const p = audioPlain.play();
+        if (p && typeof p.catch === "function") {
+          p.catch((err) => {
             if (!currentStation || currentStation.stationuuid !== station.stationuuid) return;
             if (err && err.name === "AbortError") return;
             if (err && err.name === "NotAllowedError") {
@@ -1349,13 +2053,90 @@
         }
       }
 
+      // Playback
+      function playStation(station) {
+        hideAlert();
+        clearLoadTimeout();
+
+        const streamUrl = getStreamUrl(station);
+        if (!streamUrl) {
+          currentStation = station;
+          playerTitle.textContent = station.name || "Station sans nom";
+          setPlayerState("error", "Aucun flux audio disponible pour cette station.");
+          showAlert(`La station « ${station.name} » ne possède pas d'URL de flux valide.`);
+          return;
+        }
+
+        currentStation = station;
+        currentStreamUrl = streamUrl;
+        playPauseBtn.disabled = false;
+        openVizBtn.disabled = false;
+        playerTitle.textContent = station.name || "Station sans nom";
+        vizTitle.textContent = station.name || "Station sans nom";
+        createStationArt(station, playerArt);
+        createStationArt(station, vizArt);
+        createStationArt(station, vizCenterArt);
+
+        // Update discovery row
+        updateSimilarStations(station);
+
+        // Reset both elements and try CORS first so Web Audio analyser works when allowed
+        resetAudioEl(audioCors);
+        resetAudioEl(audioPlain);
+        corsFallbackTriggered = false;
+        usingCors = true;
+        useGenerative = false;
+        silentFrames = 0;
+        activeAudio = audioCors;
+        ensureAudioGraph();
+        updateVizBadge();
+
+        setPlayerState("loading", "Connexion au flux en cours…");
+
+        try {
+          audioCors.src = streamUrl;
+        } catch {
+          fallbackToPlain(station, streamUrl);
+          return;
+        }
+
+        loadTimeoutId = setTimeout(() => {
+          if (playerBar.dataset.state === "loading") {
+            if (usingCors && !corsFallbackTriggered) {
+              fallbackToPlain(station, streamUrl);
+            } else {
+              handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
+            }
+          }
+        }, LOAD_TIMEOUT_MS);
+
+        const playPromise = audioCors.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((err) => {
+            if (!currentStation || currentStation.stationuuid !== station.stationuuid) return;
+            if (err && err.name === "AbortError") return;
+            if (err && err.name === "NotAllowedError") {
+              clearLoadTimeout();
+              setPlayerState("paused", "Lecture bloquée — cliquez sur Play");
+              showAlert("Le navigateur a bloqué la lecture automatique. Cliquez sur le bouton Play.");
+              return;
+            }
+            // CORS or media error -> transparently retry without crossOrigin
+            fallbackToPlain(station, streamUrl);
+          });
+        }
+      }
+
       function togglePlayPause() {
         if (!currentStation) return;
-        if (audio.paused) {
+        if (activeAudio.paused) {
           hideAlert();
-          if (!audio.src) {
+          if (!activeAudio.getAttribute("src")) {
             playStation(currentStation);
             return;
+          }
+          if (usingCors && audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
           }
           setPlayerState("loading", "Reprise de la lecture…");
           clearLoadTimeout();
@@ -1364,64 +2145,84 @@
               handleStreamError("Le flux ne répond pas (délai dépassé).");
             }
           }, LOAD_TIMEOUT_MS);
-          audio.play().catch((err) => {
+          activeAudio.play().catch((err) => {
             if (err && err.name === "AbortError") return;
-            handleStreamError("Impossible de reprendre ce flux. Essayez une autre station.");
+            if (usingCors && !corsFallbackTriggered) {
+              fallbackToPlain(currentStation, currentStreamUrl);
+            } else {
+              handleStreamError("Impossible de reprendre ce flux. Essayez une autre station.");
+            }
           });
         } else {
           clearLoadTimeout();
-          audio.pause();
+          activeAudio.pause();
           setPlayerState("paused", `En pause — ${currentStation.country || "En direct"}`);
         }
       }
 
       function handleStreamError(message) {
         clearLoadTimeout();
-        audio.pause();
+        audioCors.pause();
+        audioPlain.pause();
         const stationLabel = currentStation ? `« ${currentStation.name} »` : "cette station";
         setPlayerState("error", "Flux indisponible");
         showAlert(`Erreur avec ${stationLabel} : ${message}`);
       }
 
-      // Audio events
-      audio.addEventListener("loadstart", () => {
-        if (currentStation && !audio.paused) {
-          setPlayerState("loading", "Chargement du flux…");
-        }
-      });
+      // Bind audio events to both elements (ignoring events from inactive element)
+      function bindAudioEvents(el) {
+        el.addEventListener("loadstart", () => {
+          if (el !== activeAudio) return;
+          if (currentStation && !el.paused) {
+            setPlayerState("loading", "Chargement du flux…");
+          }
+        });
 
-      audio.addEventListener("waiting", () => {
-        if (currentStation && !audio.paused) {
-          setPlayerState("loading", "Mise en mémoire tampon…");
-        }
-      });
+        el.addEventListener("waiting", () => {
+          if (el !== activeAudio) return;
+          if (currentStation && !el.paused) {
+            setPlayerState("loading", "Mise en mémoire tampon…");
+          }
+        });
 
-      audio.addEventListener("playing", () => {
-        clearLoadTimeout();
-        if (currentStation) {
-          const details = [currentStation.country, formatBitrate(currentStation.bitrate)]
-            .filter(Boolean)
-            .join(" • ");
-          setPlayerState("playing", details ? `En direct — ${details}` : "En direct");
-        }
-      });
+        el.addEventListener("playing", () => {
+          if (el !== activeAudio) return;
+          clearLoadTimeout();
+          if (currentStation) {
+            const details = [currentStation.country, formatBitrate(currentStation.bitrate)]
+              .filter(Boolean)
+              .join(" • ");
+            setPlayerState("playing", details ? `En direct — ${details}` : "En direct");
+          }
+        });
 
-      audio.addEventListener("pause", () => {
-        if (currentStation && playerBar.dataset.state !== "error" && playerBar.dataset.state !== "loading") {
-          setPlayerState("paused", "En pause");
-        }
-      });
+        el.addEventListener("pause", () => {
+          if (el !== activeAudio) return;
+          if (currentStation && playerBar.dataset.state !== "error" && playerBar.dataset.state !== "loading") {
+            setPlayerState("paused", "En pause");
+          }
+        });
 
-      audio.addEventListener("stalled", () => {
-        if (currentStation && !audio.paused && playerBar.dataset.state === "playing") {
-          setPlayerState("loading", "Connexion lente, reconnexion…");
-        }
-      });
+        el.addEventListener("stalled", () => {
+          if (el !== activeAudio) return;
+          if (currentStation && !el.paused && playerBar.dataset.state === "playing") {
+            setPlayerState("loading", "Connexion lente, reconnexion…");
+          }
+        });
 
-      audio.addEventListener("error", () => {
-        if (!currentStation || !audio.getAttribute("src")) return;
-        handleStreamError("Le flux audio ne répond pas ou son format n'est pas compatible.");
-      });
+        el.addEventListener("error", () => {
+          if (el !== activeAudio) return;
+          if (!currentStation || !el.getAttribute("src")) return;
+          if (el === audioCors && !corsFallbackTriggered) {
+            fallbackToPlain(currentStation, currentStreamUrl);
+            return;
+          }
+          handleStreamError("Le flux audio ne répond pas ou son format n'est pas compatible.");
+        });
+      }
+
+      bindAudioEvents(audioCors);
+      bindAudioEvents(audioPlain);
 
       // Fetch stations
       async function fetchStations() {
@@ -1435,7 +2236,7 @@
         const tag = tagSelect.value;
 
         const params = new URLSearchParams({
-          limit: "50",
+          limit: "100",
           order: "votes",
           reverse: "true",
           hidebroken: "true",
@@ -1466,12 +2267,16 @@
           }
 
           const data = await response.json();
-          stations = Array.isArray(data) ? data : [];
+          rawStations = Array.isArray(data) ? data : [];
+          stations = processStations(rawStations);
           renderStations();
+          if (currentStation) updateSimilarStations(currentStation);
         } catch (err) {
           if (err && err.name === "AbortError") return;
+          rawStations = [];
           stations = [];
           resultsInfo.textContent = "Erreur de chargement";
+          randomBtn.disabled = true;
           resultsContainer.innerHTML = `
             <div class="state-box">
               <h3>Impossible de contacter l'API</h3>
@@ -1482,9 +2287,149 @@
         }
       }
 
+      // Discovery: Random station + Similar row
+      function playRandomStation() {
+        const list = currentTab === "favorites" ? favorites : stations;
+        if (list.length === 0) return;
+        let pool = list;
+        if (currentStation && list.length > 1) {
+          pool = list.filter((s) => s.stationuuid !== currentStation.stationuuid);
+        }
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        if (pick) playStation(pick);
+      }
+
+      function extractTags(station) {
+        return (station.tags || "")
+          .split(",")
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean);
+      }
+
+      function computeSimilarLocal(station) {
+        const targetTags = new Set(extractTags(station));
+        const targetCountry = (station.countrycode || "").toUpperCase();
+        const targetName = normalizeName(station.name);
+        const pool = [...stations, ...favorites];
+        const seen = new Set([station.stationuuid]);
+        const scored = [];
+
+        for (const cand of pool) {
+          if (!cand || seen.has(cand.stationuuid)) continue;
+          if (normalizeName(cand.name) === targetName) continue;
+          const url = getStreamUrl(cand);
+          if (!url) continue;
+          if (httpsOnly && !isHttpsUrl(url)) continue;
+
+          seen.add(cand.stationuuid);
+          let score = 0;
+          const candTags = extractTags(cand);
+          for (const t of candTags) {
+            if (targetTags.has(t)) score += 3;
+          }
+          if (targetCountry && (cand.countrycode || "").toUpperCase() === targetCountry) {
+            score += 2;
+          }
+          if (score > 0) {
+            score += Math.min(0.9, (Number(cand.bitrate) || 0) / 1000);
+            scored.push({ station: cand, score });
+          }
+        }
+
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, 4).map((x) => x.station);
+      }
+
+      function renderSimilarStations(list) {
+        if (!currentStation || list.length === 0) {
+          similarSection.classList.remove("visible");
+          similarGrid.innerHTML = "";
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        list.forEach((station) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "similar-card";
+          btn.setAttribute("aria-label", `Écouter ${station.name}`);
+
+          const art = document.createElement("div");
+          art.className = "similar-avatar";
+          createStationArt(station, art);
+
+          const meta = document.createElement("div");
+          meta.className = "similar-meta";
+          const nameEl = document.createElement("div");
+          nameEl.className = "similar-name";
+          nameEl.textContent = station.name || "Station";
+          const subEl = document.createElement("div");
+          subEl.className = "similar-sub";
+          subEl.textContent = [station.countrycode || station.country, formatBitrate(station.bitrate)]
+            .filter(Boolean)
+            .join(" • ");
+          meta.append(nameEl, subEl);
+
+          btn.append(art, meta);
+          btn.addEventListener("click", () => playStation(station));
+          frag.appendChild(btn);
+        });
+        similarGrid.innerHTML = "";
+        similarGrid.appendChild(frag);
+        similarSection.classList.add("visible");
+      }
+
+      async function updateSimilarStations(station) {
+        if (similarAbortController) {
+          similarAbortController.abort();
+          similarAbortController = null;
+        }
+        const local = computeSimilarLocal(station);
+        renderSimilarStations(local);
+
+        if (local.length >= 3) return;
+        const firstTag = extractTags(station)[0];
+        const countrycode = (station.countrycode || "").toUpperCase();
+        if (!firstTag && !countrycode) return;
+
+        similarAbortController = new AbortController();
+        const params = new URLSearchParams({
+          limit: "20",
+          order: "votes",
+          reverse: "true",
+          hidebroken: "true",
+        });
+        if (firstTag) params.set("tag", firstTag);
+        else if (countrycode) params.set("countrycode", countrycode);
+
+        try {
+          const res = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
+            signal: similarAbortController.signal,
+            headers: { Accept: "application/json" },
+          });
+          if (!res.ok) return;
+          const extraRaw = await res.json();
+          if (!Array.isArray(extraRaw) || !currentStation || currentStation.stationuuid !== station.stationuuid) return;
+          const extraClean = processStations(extraRaw);
+          const merged = [...local];
+          const seen = new Set([station.stationuuid, ...merged.map((s) => s.stationuuid)]);
+          const targetName = normalizeName(station.name);
+          for (const s of extraClean) {
+            if (merged.length >= 4) break;
+            if (seen.has(s.stationuuid) || normalizeName(s.name) === targetName) continue;
+            seen.add(s.stationuuid);
+            merged.push(s);
+          }
+          renderSimilarStations(merged);
+        } catch {
+          // ignore silent background errors
+        }
+      }
+
       // Render station list
       function renderStations() {
         const list = currentTab === "favorites" ? favorites : stations;
+        randomBtn.disabled = list.length === 0;
+        vizRandomBtn.disabled = list.length === 0;
 
         if (currentTab === "favorites") {
           resultsInfo.textContent =
@@ -1621,9 +2566,265 @@
         renderStations();
       }
 
+      // Fullscreen Visualizer
+      function setVizMode(mode, persist = true) {
+        vizMode = mode;
+        vizModeBtns.forEach((btn) => {
+          const active = btn.dataset.viz === mode;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+        vizCenterArt.classList.toggle("visible", mode === "ring");
+        if (persist) saveVizMode();
+      }
+
+      function resizeVizCanvas() {
+        const rect = vizStage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        vizWidth = Math.max(1, rect.width);
+        vizHeight = Math.max(1, rect.height);
+        vizCanvas.width = Math.floor(vizWidth * dpr);
+        vizCanvas.height = Math.floor(vizHeight * dpr);
+        vizCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function openVisualizer() {
+        if (!currentStation) return;
+        vizOpen = true;
+        vizOverlay.classList.add("open");
+        vizOverlay.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        resizeVizCanvas();
+        if (usingCors && audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        startVizLoop();
+      }
+
+      function closeVisualizer() {
+        if (!vizOpen) return;
+        vizOpen = false;
+        vizOverlay.classList.remove("open");
+        vizOverlay.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+        if (vizRafId !== null) {
+          cancelAnimationFrame(vizRafId);
+          vizRafId = null;
+        }
+      }
+
+      function sampleGenerativeFreq(out, t, isPlaying) {
+        const amp = isPlaying ? 1 : 0.16;
+        for (let i = 0; i < out.length; i++) {
+          const x = i / out.length;
+          const bass = Math.pow(1 - x, 1.5) * (0.55 + 0.45 * Math.sin(t * 2.7 + Math.sin(t * 0.9)));
+          const mid = Math.sin(x * 11 - t * 3.2) * 0.25 + Math.cos(x * 7 + t * 2.1) * 0.2;
+          const shimmer = Math.sin(x * 26 + t * 5.4) * 0.12;
+          const v = Math.max(0.06, Math.min(1, (bass * 0.72 + Math.abs(mid) + Math.abs(shimmer)) * amp));
+          out[i] = Math.round(v * 230);
+        }
+      }
+
+      function sampleGenerativeWave(out, t, isPlaying) {
+        const amp = isPlaying ? 0.55 : 0.08;
+        for (let i = 0; i < out.length; i++) {
+          const p = i / (out.length - 1);
+          const env = Math.sin(p * Math.PI);
+          const y =
+            Math.sin(p * Math.PI * 4 - t * 4.2) * 0.48 +
+            Math.sin(p * Math.PI * 9 + t * 2.6) * 0.28 +
+            Math.cos(p * Math.PI * 15 - t * 6.0) * 0.14;
+          out[i] = Math.round(128 + y * env * amp * 120);
+        }
+      }
+
+      function startVizLoop() {
+        if (vizRafId !== null) cancelAnimationFrame(vizRafId);
+        const genFreq = new Uint8Array(128);
+        const genWave = new Uint8Array(256);
+
+        const draw = (now) => {
+          if (!vizOpen) return;
+          vizRafId = requestAnimationFrame(draw);
+
+          const w = vizWidth;
+          const h = vizHeight;
+          const t = now * 0.001;
+          const isPlaying = playerBar.dataset.state === "playing";
+
+          vizCtx.clearRect(0, 0, w, h);
+
+          // Sample data (real AnalyserNode when CORS works, generative fallback otherwise)
+          let activeFreq = genFreq;
+          let activeWave = genWave;
+
+          if (!useGenerative && usingCors && analyser && freqData && timeData && isPlaying) {
+            analyser.getByteFrequencyData(freqData);
+            let sum = 0;
+            for (let i = 0; i < freqData.length; i++) sum += freqData[i];
+            if (sum === 0) {
+              silentFrames++;
+              if (silentFrames > 90) {
+                // Likely CORS-tainted or silent analyser output -> switch smoothly to generative
+                useGenerative = true;
+                updateVizBadge();
+              }
+            } else {
+              silentFrames = 0;
+              activeFreq = freqData;
+              analyser.getByteTimeDomainData(timeData);
+              activeWave = timeData;
+            }
+          }
+
+          if (activeFreq === genFreq) {
+            sampleGenerativeFreq(genFreq, t, isPlaying);
+            sampleGenerativeWave(genWave, t, isPlaying);
+          }
+
+          if (vizMode === "bars") {
+            drawBars(activeFreq, w, h);
+          } else if (vizMode === "wave") {
+            drawWave(activeWave, w, h);
+          } else {
+            drawRing(activeFreq, w, h, t);
+          }
+        };
+
+        vizRafId = requestAnimationFrame(draw);
+      }
+
+      function drawBars(data, w, h) {
+        const count = Math.min(64, Math.max(28, Math.floor(w / 18)));
+        const padX = Math.min(48, w * 0.06);
+        const usableW = w - padX * 2;
+        const step = usableW / count;
+        const barW = Math.max(4, step * 0.62);
+        const maxBarH = h * 0.64;
+        const baseY = h * 0.82;
+
+        const grad = vizCtx.createLinearGradient(0, baseY - maxBarH, 0, baseY);
+        grad.addColorStop(0, "#38bdf8");
+        grad.addColorStop(0.45, "#7c5cff");
+        grad.addColorStop(1, "rgba(124, 92, 255, 0.35)");
+
+        vizCtx.fillStyle = grad;
+        for (let i = 0; i < count; i++) {
+          const idx = Math.floor((i / count) * (data.length * 0.78));
+          const val = data[idx] / 255;
+          const bh = Math.max(4, val * maxBarH);
+          const x = padX + i * step + (step - barW) * 0.5;
+          const y = baseY - bh;
+
+          vizCtx.beginPath();
+          vizCtx.roundRect(x, y, barW, bh, [barW / 2, barW / 2, 2, 2]);
+          vizCtx.fill();
+
+          // Peak cap
+          if (bh > vizBarPeaks[i]) vizBarPeaks[i] = bh;
+          else vizBarPeaks[i] = Math.max(4, vizBarPeaks[i] - 2.2);
+
+          vizCtx.fillStyle = "rgba(255, 255, 255, 0.65)";
+          vizCtx.fillRect(x, baseY - vizBarPeaks[i] - 6, barW, 2.5);
+          vizCtx.fillStyle = grad;
+        }
+      }
+
+      function drawWave(data, w, h) {
+        const midY = h * 0.5;
+        const amp = h * 0.34;
+        const grad = vizCtx.createLinearGradient(0, 0, w, 0);
+        grad.addColorStop(0, "#7c5cff");
+        grad.addColorStop(0.5, "#38bdf8");
+        grad.addColorStop(1, "#a78bfa");
+
+        vizCtx.save();
+        vizCtx.lineCap = "round";
+        vizCtx.lineJoin = "round";
+
+        // Outer glow stroke
+        vizCtx.strokeStyle = grad;
+        vizCtx.shadowColor = "rgba(124, 92, 255, 0.7)";
+        vizCtx.shadowBlur = 18;
+        vizCtx.lineWidth = 3.5;
+
+        vizCtx.beginPath();
+        const slice = w / (data.length - 1);
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          const x = i * slice;
+          const y = midY + v * amp;
+          if (i === 0) vizCtx.moveTo(x, y);
+          else vizCtx.lineTo(x, y);
+        }
+        vizCtx.stroke();
+        vizCtx.restore();
+      }
+
+      function drawRing(data, w, h, t) {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const minDim = Math.min(w, h);
+        const baseR = Math.max(64, minDim * 0.17);
+        const maxExtra = minDim * 0.22;
+        const count = 84;
+
+        // Average bass energy for pulsing ring glow
+        let bass = 0;
+        for (let i = 0; i < 12; i++) bass += data[i];
+        bass = bass / (12 * 255);
+
+        const glowR = baseR + 10 + bass * 22;
+        const glow = vizCtx.createRadialGradient(cx, cy, baseR * 0.8, cx, cy, glowR + 40);
+        glow.addColorStop(0, "rgba(124, 92, 255, 0.42)");
+        glow.addColorStop(0.6, "rgba(56, 189, 248, 0.16)");
+        glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+        vizCtx.fillStyle = glow;
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, glowR + 40, 0, Math.PI * 2);
+        vizCtx.fill();
+
+        // Neon base circle
+        vizCtx.strokeStyle = "rgba(167, 139, 250, 0.7)";
+        vizCtx.lineWidth = 2;
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, baseR + bass * 8, 0, Math.PI * 2);
+        vizCtx.stroke();
+
+        // Radial bars
+        vizCtx.lineCap = "round";
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2 + t * 0.22;
+          const idx = Math.floor((Math.abs((i / count) * 2 - 1)) * (data.length * 0.72));
+          const val = data[idx] / 255;
+          const r1 = baseR + 8 + bass * 8;
+          const r2 = r1 + Math.max(4, val * maxExtra);
+
+          const hue = 250 - val * 55;
+          vizCtx.strokeStyle = `hsla(${hue}, 92%, ${64 + val * 14}%, 0.9)`;
+          vizCtx.lineWidth = Math.max(2.5, minDim * 0.006);
+          vizCtx.beginPath();
+          vizCtx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+          vizCtx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+          vizCtx.stroke();
+        }
+      }
+
       // Events
       tabExplore.addEventListener("click", () => switchTab("explore"));
       tabFavorites.addEventListener("click", () => switchTab("favorites"));
+
+      httpsOnlyToggle.addEventListener("change", () => {
+        httpsOnly = httpsOnlyToggle.checked;
+        httpsToggleLabel.classList.toggle("is-checked", httpsOnly);
+        saveHttpsOnly();
+        stations = processStations(rawStations);
+        renderStations();
+        if (currentStation) updateSimilarStations(currentStation);
+      });
+
+      randomBtn.addEventListener("click", playRandomStation);
+      vizRandomBtn.addEventListener("click", playRandomStation);
 
       searchForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1661,33 +2862,62 @@
       });
 
       playPauseBtn.addEventListener("click", togglePlayPause);
+      vizPlayPauseBtn.addEventListener("click", togglePlayPause);
+      openVizBtn.addEventListener("click", openVisualizer);
+      closeVizBtn.addEventListener("click", closeVisualizer);
 
-      muteBtn.addEventListener("click", () => {
-        audio.muted = !audio.muted;
-        updateVolumeUI();
-        saveVolume();
+      vizModeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => setVizMode(btn.dataset.viz));
       });
 
-      volumeSlider.addEventListener("input", () => {
-        const value = parseFloat(volumeSlider.value);
-        audio.volume = value;
-        if (value > 0 && audio.muted) {
-          audio.muted = false;
-        }
-        updateVolumeUI();
-        saveVolume();
+      window.addEventListener("resize", () => {
+        if (vizOpen) resizeVizCanvas();
       });
+
+      function toggleMute() {
+        applyVolume(volumeState.volume, !volumeState.muted);
+      }
+
+      muteBtn.addEventListener("click", toggleMute);
+      vizMuteBtn.addEventListener("click", toggleMute);
+
+      function handleVolumeInput(e) {
+        const value = parseFloat(e.target.value);
+        applyVolume(value, value > 0 && volumeState.muted ? false : volumeState.muted);
+      }
+
+      volumeSlider.addEventListener("input", handleVolumeInput);
+      vizVolumeSlider.addEventListener("input", handleVolumeInput);
 
       alertClose.addEventListener("click", hideAlert);
 
-      // Raccourci clavier : Espace pour Play / Pause
+      // Raccourcis clavier : Espace (Play/Pause), M (Muet), Flèches Haut/Bas (Volume), Esc (Fermer visualiseur)
       document.addEventListener("keydown", (e) => {
-        if (e.code !== "Space") return;
+        if (e.key === "Escape" && vizOpen) {
+          e.preventDefault();
+          closeVisualizer();
+          return;
+        }
+
         const tag = document.activeElement ? document.activeElement.tagName : "";
-        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
-        if (!currentStation) return;
-        e.preventDefault();
-        togglePlayPause();
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+        if (e.code === "Space") {
+          if (tag === "BUTTON" || !currentStation) return;
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.key === "m" || e.key === "M") {
+          e.preventDefault();
+          toggleMute();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          const next = Math.min(1, Math.round((volumeState.volume + 0.05) * 100) / 100);
+          applyVolume(next, false);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          const next = Math.max(0, Math.round((volumeState.volume - 0.05) * 100) / 100);
+          applyVolume(next, volumeState.muted);
+        }
       });
 
       // Initial load
