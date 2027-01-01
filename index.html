@@ -404,6 +404,21 @@
       color: var(--accent-on-soft);
     }
 
+    .chip.chip-hq.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--accent);
+      color: var(--accent-on-soft-strong);
+      font-weight: 700;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .chip:disabled,
+    .chip.is-disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
     /* Status & Alert Banner */
     .results-header {
       display: flex;
@@ -1258,6 +1273,29 @@
       box-shadow: 0 8px 28px var(--accent-glow);
     }
 
+    .viz-transport .viz-hq-btn {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    .viz-transport .viz-hq-btn:hover:not(:disabled) {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .viz-transport .viz-hq-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--accent);
+      color: var(--accent-on-soft-strong);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
     /* Bottom sheet d'historique d'écoute */
     .history-sheet-backdrop {
       position: fixed;
@@ -1675,6 +1713,7 @@
         <div class="chips" role="group" aria-label="Genres rapides">
           <span class="chips-label">Genres :</span>
           <button type="button" class="chip active" data-tag="">Tous</button>
+          <button type="button" class="chip chip-hq" id="hqChip" data-filter="hq" aria-pressed="false" title="Filtrer uniquement les flux haute qualité (192 kbps et +)">HQ</button>
           <button type="button" class="chip" data-tag="hip-hop">Hip-hop</button>
           <button type="button" class="chip" data-tag="jazz">Jazz</button>
           <button type="button" class="chip" data-tag="lofi">Lofi</button>
@@ -1855,6 +1894,7 @@
             <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" />
           </svg>
         </button>
+        <button type="button" class="icon-btn viz-hq-btn" id="vizHqBtn" aria-pressed="false" aria-label="Filtre haute qualité (192 kbps et +)" title="HQ uniquement (192 kbps et +)">HQ</button>
         <button type="button" class="icon-btn cast-btn" id="vizCastBtn" hidden aria-label="Diffuser sur un appareil Cast" title="Diffuser sur un appareil Cast">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 16.1A5 5 0 0 1 5.9 20" />
@@ -1906,6 +1946,7 @@
       const STORAGE_VIZ = "onde_webradio_viz_mode_v1";
       const STORAGE_HISTORY = "onde_history";
       const MAX_HISTORY_ITEMS = 10;
+      const HQ_MIN_BITRATE = 192;
       const LOAD_TIMEOUT_MS = 15000;
       const RANDOM_LOAD_TIMEOUT_MS = 6000;
       const MAX_RANDOM_RETRIES = 6;
@@ -1923,7 +1964,8 @@
       const searchInput = document.getElementById("searchInput");
       const clearSearch = document.getElementById("clearSearch");
       const countrySelect = document.getElementById("countrySelect");
-      const chips = Array.from(document.querySelectorAll(".chip"));
+      const hqChip = document.getElementById("hqChip");
+      const chips = Array.from(document.querySelectorAll(".chip[data-tag]"));
 
       const alertBanner = document.getElementById("alertBanner");
       const alertText = document.getElementById("alertText");
@@ -1969,6 +2011,7 @@
       const vizFavFilled = document.getElementById("vizFavFilled");
       const vizRandomBtn = document.getElementById("vizRandomBtn");
       const vizHistoryBtn = document.getElementById("vizHistoryBtn");
+      const vizHqBtn = document.getElementById("vizHqBtn");
       const vizCastBtn = document.getElementById("vizCastBtn");
       const vizPlayPauseBtn = document.getElementById("vizPlayPauseBtn");
       const vizPlayIcon = document.getElementById("vizPlayIcon");
@@ -1986,8 +2029,12 @@
       // State
       let currentTab = "explore";
       let selectedTag = "";
+      let hqOnly = false;
       let rawStations = [];
       let stations = [];
+      let countryAllStations = [];
+      let countryAllStationsCode = null;
+      let countryStationsAbortController = null;
       let currentStation = null;
       let currentStreamUrl = "";
       let isFetchingRandom = false;
@@ -2685,9 +2732,129 @@
         return favorites.filter(isStationHttps);
       }
 
+      function isHqStation(station) {
+        return (Number(station && station.bitrate) || 0) >= HQ_MIN_BITRATE;
+      }
+
+      const GENRE_TAG_ALIASES = {
+        "hip-hop": ["hip-hop", "hiphop", "hip hop", "rap"],
+        "jazz": ["jazz"],
+        "lofi": ["lofi", "lo-fi", "lo fi"],
+        "rock": ["rock"],
+        "electronic": ["electronic", "electro", "edm", "techno", "house"],
+        "news": ["news", "info", "actualit", "talk"],
+        "pop": ["pop"],
+        "classical": ["classical", "classic", "orchestra", "symphony"],
+        "ambient": ["ambient"],
+      };
+
+      function stationMatchesTag(station, tag) {
+        if (!tag) return true;
+        const normalizedTag = tag.trim().toLowerCase();
+        const hay = `${station && station.tags ? station.tags : ""}`.toLowerCase();
+        if (!hay) return false;
+        const aliases = GENRE_TAG_ALIASES[normalizedTag] || [normalizedTag];
+        return aliases.some((alias) => hay.includes(alias));
+      }
+
+      function syncHqUI() {
+        if (hqChip) {
+          hqChip.classList.toggle("active", hqOnly);
+          hqChip.setAttribute("aria-pressed", String(hqOnly));
+        }
+        if (vizHqBtn) {
+          vizHqBtn.classList.toggle("active", hqOnly);
+          vizHqBtn.setAttribute("aria-pressed", String(hqOnly));
+        }
+      }
+
+      async function ensureCountryStationsForHq() {
+        const countrycode = countrySelect.value.trim();
+        if (countryAllStationsCode === countrycode && countryAllStations.length > 0) return;
+
+        if (countryStationsAbortController) {
+          countryStationsAbortController.abort();
+        }
+        countryStationsAbortController = new AbortController();
+
+        const params = new URLSearchParams({
+          limit: "400",
+          order: "votes",
+          reverse: "true",
+          hidebroken: "true",
+        });
+        if (countrycode) params.set("countrycode", countrycode);
+
+        try {
+          const response = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
+            signal: countryStationsAbortController.signal,
+            headers: { Accept: "application/json" },
+          });
+          if (!response.ok) return;
+          const data = await response.json();
+          if (countrySelect.value.trim() !== countrycode) return;
+          countryAllStations = processStations(Array.isArray(data) ? data : []);
+          countryAllStationsCode = countrycode;
+          updateGenreChipsAvailability();
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      function updateGenreChipsAvailability() {
+        const countrycode = countrySelect.value.trim();
+        const hasCountryList =
+          countryAllStationsCode === countrycode && countryAllStations.length > 0;
+        const isGlobalSearch = searchInput.value.trim().length > 0;
+
+        if (!hqOnly || isGlobalSearch) {
+          chips.forEach((chip) => {
+            chip.disabled = false;
+            chip.classList.remove("is-disabled");
+          });
+          return;
+        }
+
+        if (!hasCountryList) {
+          chips.forEach((chip) => {
+            chip.disabled = false;
+            chip.classList.remove("is-disabled");
+          });
+          ensureCountryStationsForHq();
+          return;
+        }
+
+        const hqPool = countryAllStations.filter(isHqStation);
+        chips.forEach((chip) => {
+          const tag = (chip.dataset.tag || "").trim();
+          if (!tag) {
+            chip.disabled = false;
+            chip.classList.remove("is-disabled");
+            return;
+          }
+          const hasMatch = hqPool.some((station) => stationMatchesTag(station, tag));
+          chip.disabled = !hasMatch;
+          chip.classList.toggle("is-disabled", !hasMatch);
+        });
+      }
+
+      function setHqOnly(nextValue, { render = true } = {}) {
+        const normalized = Boolean(nextValue);
+        if (hqOnly === normalized) {
+          syncHqUI();
+          return;
+        }
+        hqOnly = normalized;
+        syncHqUI();
+        updateGenreChipsAvailability();
+        if (render && currentTab === "explore") {
+          renderStations();
+        }
+      }
+
       function getCurrentList() {
         if (currentTab === "favorites") return getVisibleFavorites();
-        return stations.filter(isStationHttps);
+        return stations.filter((s) => isStationHttps(s) && (!hqOnly || isHqStation(s)));
       }
 
       function normalizeName(name) {
@@ -3249,6 +3416,9 @@
         }
 
         const safeUrl = urlCheck.url;
+        if (!isRandom && hqOnly && !isHqStation(station)) {
+          setHqOnly(false, { render: true });
+        }
         currentStation = station;
         currentStreamUrl = safeUrl;
         recordStationHistory(station);
@@ -3592,6 +3762,11 @@
           const data = await response.json();
           rawStations = Array.isArray(data) ? data : [];
           stations = processStations(rawStations);
+          if (!isGlobalSearch && !tag) {
+            countryAllStations = stations;
+            countryAllStationsCode = countrycode;
+          }
+          updateGenreChipsAvailability();
           renderStations();
         } catch (err) {
           if (err && err.name === "AbortError") return;
@@ -3648,6 +3823,9 @@
               hidebroken: "true",
               is_https: "true",
             });
+            if (hqOnly) {
+              params.set("bitrateMin", String(HQ_MIN_BITRATE));
+            }
 
             try {
               const response = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
@@ -3668,6 +3846,7 @@
                 const url = getStreamUrl(station);
                 if (!url || !isStationHttps(station)) return false;
                 if (isCastActive && isHlsStreamUrl(url, station)) return false;
+                if (hqOnly && !isHqStation(station)) return false;
                 if (isExcludedTalkOrNewsStation(station)) return false;
                 return true;
               });
@@ -4836,6 +5015,12 @@
       randomBtn.addEventListener("click", playRandomStation);
       vizRandomBtn.addEventListener("click", playGlobalRandomStation);
       vizHistoryBtn.addEventListener("click", openHistorySheet);
+      if (hqChip) {
+        hqChip.addEventListener("click", () => setHqOnly(!hqOnly));
+      }
+      if (vizHqBtn) {
+        vizHqBtn.addEventListener("click", () => setHqOnly(!hqOnly));
+      }
       historySheetCloseBtn.addEventListener("click", closeHistorySheet);
       historySheetBackdrop.addEventListener("click", (e) => {
         if (e.target === historySheetBackdrop) {
@@ -4947,6 +5132,7 @@
       function syncSearchMode() {
         const isGlobal = searchInput.value.trim().length > 0;
         controlsPanel.classList.toggle("search-global", isGlobal);
+        updateGenreChipsAvailability();
       }
 
       searchForm.addEventListener("submit", (e) => {
@@ -4973,18 +5159,26 @@
       });
 
       countrySelect.addEventListener("change", () => {
+        countryAllStations = [];
+        countryAllStationsCode = null;
         if (searchInput.value.length > 0) {
           clearTimeout(debounceId);
           searchInput.value = "";
           clearSearch.classList.remove("visible");
           syncSearchMode();
         }
+        updateGenreChipsAvailability();
         fetchStations();
       });
 
       chips.forEach((chip) => {
         chip.addEventListener("click", () => {
+          if (chip.disabled) return;
           selectedTag = chip.dataset.tag || "";
+          if (!selectedTag && hqOnly) {
+            hqOnly = false;
+            syncHqUI();
+          }
           syncChips(selectedTag);
           if (searchInput.value.length > 0) {
             clearTimeout(debounceId);
@@ -4992,6 +5186,7 @@
             clearSearch.classList.remove("visible");
             syncSearchMode();
           }
+          updateGenreChipsAvailability();
           fetchStations();
         });
       });
