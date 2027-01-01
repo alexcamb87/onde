@@ -1775,17 +1775,63 @@
         if (persist) saveVolume();
       }
 
-      // Stream URL helpers (prioritize HTTPS + deduplicate by name)
+      // Stream URL helpers (prioritize url_resolved + strict HTTPS validation + deduplicate by name)
+      function isHttpsUrl(url) {
+        return /^https:\/\//i.test((url || "").trim());
+      }
+
+      function isHttpUrl(url) {
+        return /^http:\/\//i.test((url || "").trim());
+      }
+
       function getStreamUrl(station) {
+        if (!station) return "";
         const resolved = (station.url_resolved || "").trim();
         const fallback = (station.url || "").trim();
-        if (/^https:\/\//i.test(resolved)) return resolved;
-        if (/^https:\/\//i.test(fallback)) return fallback;
         return resolved || fallback;
       }
 
-      function isHttpsUrl(url) {
-        return /^https:\/\//i.test((url || "").trim());
+      function isStationHttps(station) {
+        if (!station) return false;
+        const resolved = (station.url_resolved || "").trim();
+        const fallback = (station.url || "").trim();
+        if (resolved && !isHttpsUrl(resolved)) return false;
+        if (fallback && !isHttpsUrl(fallback)) return false;
+        return Boolean(resolved || fallback);
+      }
+
+      function sanitizeAudioUrl(url) {
+        const trimmed = (url || "").trim();
+        if (!trimmed) {
+          return { ok: false, url: "", reason: "Aucune URL de flux disponible pour cette station." };
+        }
+        if (isHttpsUrl(trimmed)) {
+          return { ok: true, url: trimmed, reason: "" };
+        }
+        if (isHttpUrl(trimmed)) {
+          if (httpsOnly || window.location.protocol === "https:") {
+            return {
+              ok: false,
+              url: "",
+              reason: "Flux HTTP non chiffré bloqué (HTTPS uniquement / protection Mixed Content).",
+            };
+          }
+          return { ok: true, url: trimmed, reason: "" };
+        }
+        return {
+          ok: false,
+          url: "",
+          reason: "Protocole de flux audio non pris en charge.",
+        };
+      }
+
+      function getVisibleFavorites() {
+        return httpsOnly ? favorites.filter(isStationHttps) : favorites;
+      }
+
+      function getCurrentList() {
+        if (currentTab === "favorites") return getVisibleFavorites();
+        return httpsOnly ? stations.filter(isStationHttps) : stations;
       }
 
       function normalizeName(name) {
@@ -1798,7 +1844,7 @@
         for (const station of list) {
           const url = getStreamUrl(station);
           if (!url) continue;
-          const https = isHttpsUrl(url);
+          const https = isStationHttps(station);
           if (httpsOnly && !https) continue;
 
           const key = normalizeName(station.name) || station.stationuuid;
@@ -1887,9 +1933,10 @@
 
       function createStationArt(station, targetEl, fallbackSvg) {
         targetEl.innerHTML = "";
-        if (station && station.favicon && /^https?:\/\//i.test(station.favicon)) {
+        const faviconUrl = station && typeof station.favicon === "string" ? station.favicon.trim() : "";
+        if (faviconUrl && isHttpsUrl(faviconUrl)) {
           const img = document.createElement("img");
-          img.src = station.favicon;
+          img.src = faviconUrl;
           img.alt = "";
           img.loading = "lazy";
           img.referrerPolicy = "no-referrer";
@@ -2036,7 +2083,13 @@
           }
         }, LOAD_TIMEOUT_MS);
 
-        audioPlain.src = streamUrl;
+        const check = sanitizeAudioUrl(streamUrl);
+        if (!check.ok) {
+          handleStreamError(check.reason);
+          return;
+        }
+
+        audioPlain.src = check.url;
         const p = audioPlain.play();
         if (p && typeof p.catch === "function") {
           p.catch((err) => {
@@ -2067,8 +2120,27 @@
           return;
         }
 
+        const urlCheck = sanitizeAudioUrl(streamUrl);
+        if (!urlCheck.ok) {
+          currentStation = station;
+          currentStreamUrl = "";
+          resetAudioEl(audioCors);
+          resetAudioEl(audioPlain);
+          playPauseBtn.disabled = false;
+          openVizBtn.disabled = false;
+          playerTitle.textContent = station.name || "Station sans nom";
+          vizTitle.textContent = station.name || "Station sans nom";
+          createStationArt(station, playerArt);
+          createStationArt(station, vizArt);
+          createStationArt(station, vizCenterArt);
+          setPlayerState("error", "Flux HTTP bloqué");
+          showAlert(`La station « ${station.name} » ne peut pas être lue : ${urlCheck.reason}`);
+          return;
+        }
+
+        const safeUrl = urlCheck.url;
         currentStation = station;
-        currentStreamUrl = streamUrl;
+        currentStreamUrl = safeUrl;
         playPauseBtn.disabled = false;
         openVizBtn.disabled = false;
         playerTitle.textContent = station.name || "Station sans nom";
@@ -2094,16 +2166,16 @@
         setPlayerState("loading", "Connexion au flux en cours…");
 
         try {
-          audioCors.src = streamUrl;
+          audioCors.src = safeUrl;
         } catch {
-          fallbackToPlain(station, streamUrl);
+          fallbackToPlain(station, safeUrl);
           return;
         }
 
         loadTimeoutId = setTimeout(() => {
           if (playerBar.dataset.state === "loading") {
             if (usingCors && !corsFallbackTriggered) {
-              fallbackToPlain(station, streamUrl);
+              fallbackToPlain(station, safeUrl);
             } else {
               handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
             }
@@ -2122,7 +2194,7 @@
               return;
             }
             // CORS or media error -> transparently retry without crossOrigin
-            fallbackToPlain(station, streamUrl);
+            fallbackToPlain(station, safeUrl);
           });
         }
       }
@@ -2131,6 +2203,14 @@
         if (!currentStation) return;
         if (activeAudio.paused) {
           hideAlert();
+          const resumeCheck = sanitizeAudioUrl(activeAudio.getAttribute("src") || currentStreamUrl || getStreamUrl(currentStation));
+          if (!resumeCheck.ok) {
+            resetAudioEl(audioCors);
+            resetAudioEl(audioPlain);
+            setPlayerState("error", "Flux HTTP bloqué");
+            showAlert(`La station « ${currentStation.name} » ne peut pas être reprise : ${resumeCheck.reason}`);
+            return;
+          }
           if (!activeAudio.getAttribute("src")) {
             playStation(currentStation);
             return;
@@ -2289,7 +2369,7 @@
 
       // Discovery: Random station + Similar row
       function playRandomStation() {
-        const list = currentTab === "favorites" ? favorites : stations;
+        const list = getCurrentList();
         if (list.length === 0) return;
         let pool = list;
         if (currentStation && list.length > 1) {
@@ -2319,7 +2399,7 @@
           if (normalizeName(cand.name) === targetName) continue;
           const url = getStreamUrl(cand);
           if (!url) continue;
-          if (httpsOnly && !isHttpsUrl(url)) continue;
+          if (httpsOnly && !isStationHttps(cand)) continue;
 
           seen.add(cand.stationuuid);
           let score = 0;
@@ -2427,27 +2507,38 @@
 
       // Render station list
       function renderStations() {
-        const list = currentTab === "favorites" ? favorites : stations;
+        const list = getCurrentList();
         randomBtn.disabled = list.length === 0;
         vizRandomBtn.disabled = list.length === 0;
 
         if (currentTab === "favorites") {
+          const hiddenCount = favorites.length - list.length;
           resultsInfo.textContent =
-            favorites.length > 0
-              ? `${favorites.length} station${favorites.length > 1 ? "s" : ""} en favori`
+            list.length > 0
+              ? `${list.length} station${list.length > 1 ? "s" : ""} en favori`
               : "Aucun favori";
-          resultsHint.textContent = "Sauvegardés localement sur cet appareil";
+          resultsHint.textContent = hiddenCount > 0
+            ? `${hiddenCount} favori${hiddenCount > 1 ? "s" : ""} HTTP masqué${hiddenCount > 1 ? "s" : ""} (HTTPS uniquement)`
+            : "Sauvegardés localement sur cet appareil";
         } else {
           resultsInfo.textContent =
-            stations.length > 0
-              ? `${stations.length} station${stations.length > 1 ? "s" : ""} trouvée${stations.length > 1 ? "s" : ""}`
+            list.length > 0
+              ? `${list.length} station${list.length > 1 ? "s" : ""} trouvée${list.length > 1 ? "s" : ""}`
               : "0 résultat";
-          resultsHint.textContent = stations.length > 0 ? "Cliquez sur une station pour lancer l'écoute" : "";
+          resultsHint.textContent = list.length > 0 ? "Cliquez sur une station pour lancer l'écoute" : "";
         }
 
         if (list.length === 0) {
+          const hiddenFavs = currentTab === "favorites" && favorites.length > 0;
           resultsContainer.innerHTML = currentTab === "favorites"
-            ? `
+            ? hiddenFavs
+              ? `
+              <div class="state-box">
+                <h3>Aucun favori HTTPS</h3>
+                <p>Vos favoris existants utilisent HTTP et sont masqués car « HTTPS uniquement » est activé.</p>
+              </div>
+            `
+              : `
               <div class="state-box">
                 <h3>Aucun favori pour l'instant</h3>
                 <p>Cliquez sur le cœur à côté d'une station dans l'onglet Explorer pour la retrouver ici à tout moment.</p>
