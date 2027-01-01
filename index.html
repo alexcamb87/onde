@@ -1721,6 +1721,8 @@
       const STORAGE_FAVS = "onde_webradio_favorites_v1";
       const STORAGE_VIZ = "onde_webradio_viz_mode_v1";
       const LOAD_TIMEOUT_MS = 15000;
+      const RANDOM_LOAD_TIMEOUT_MS = 6000;
+      const MAX_RANDOM_RETRIES = 6;
       const SLEEP_FADE_MS = 10000;
       const RECONNECT_DELAYS_MS = [2000, 4000, 6000];
 
@@ -1807,6 +1809,13 @@
       let reconnectTimerId = null;
       let userPaused = false;
       let hadPlaybackStarted = false;
+
+      // Random auto-skip state
+      const failedRandomUuids = new Set();
+      let isRandomAutoMode = false;
+      let randomModeSource = null;
+      let randomRetryCount = 0;
+      let randomRetryTimerId = null;
 
       // Sleep timer state
       let sleepMinutes = 0;
@@ -2338,10 +2347,18 @@
         return (name || "").trim().toLowerCase().replace(/\s+/g, " ");
       }
 
+      function hasUsableCheckStatus(station) {
+        if (!station) return false;
+        if (!Object.prototype.hasOwnProperty.call(station, "lastcheckok")) return true;
+        if (station.lastcheckok === undefined || station.lastcheckok === null) return true;
+        return station.lastcheckok === 1;
+      }
+
       function processStations(list) {
         const bestByName = new Map();
 
         for (const station of list) {
+          if (!hasUsableCheckStatus(station)) continue;
           const url = getStreamUrl(station);
           if (!url || !isStationHttps(station)) continue;
 
@@ -2523,6 +2540,71 @@
         }
       }
 
+      function cancelRandomAutoSkip({ resetMode = true, resetRetries = true } = {}) {
+        if (randomRetryTimerId !== null) {
+          clearTimeout(randomRetryTimerId);
+          randomRetryTimerId = null;
+        }
+        if (resetMode) {
+          isRandomAutoMode = false;
+          randomModeSource = null;
+        }
+        if (resetRetries) {
+          randomRetryCount = 0;
+        }
+      }
+
+      function getEffectiveLoadTimeoutMs() {
+        return isRandomAutoMode ? RANDOM_LOAD_TIMEOUT_MS : LOAD_TIMEOUT_MS;
+      }
+
+      function triggerRandomAutoSkip(reasonMessage) {
+        if (!isRandomAutoMode || userPaused) return false;
+
+        clearLoadTimeout();
+        cancelReconnect(true);
+
+        if (currentStation && currentStation.stationuuid) {
+          failedRandomUuids.add(currentStation.stationuuid);
+        }
+
+        if (randomRetryCount >= MAX_RANDOM_RETRIES) {
+          const source = randomModeSource;
+          cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
+          audioCors.pause();
+          audioPlain.pause();
+          const msg = source === "global"
+            ? `Aucune station aléatoire fonctionnelle trouvée après ${MAX_RANDOM_RETRIES} essais.`
+            : `Aucun flux fonctionnel trouvé après ${MAX_RANDOM_RETRIES} essais aléatoires.`;
+          setPlayerState("error", "Flux indisponible");
+          showAlert(reasonMessage ? `${msg} Dernière erreur : ${reasonMessage}` : msg);
+          return true;
+        }
+
+        randomRetryCount++;
+        const source = randomModeSource || "list";
+        const attemptNumber = randomRetryCount;
+
+        resetAudioEl(audioCors);
+        resetAudioEl(audioPlain);
+        setPlayerState("loading", `Flux indisponible, essai suivant… (${attemptNumber}/${MAX_RANDOM_RETRIES})`);
+
+        if (randomRetryTimerId !== null) {
+          clearTimeout(randomRetryTimerId);
+        }
+        randomRetryTimerId = setTimeout(() => {
+          randomRetryTimerId = null;
+          if (!isRandomAutoMode || userPaused) return;
+          if (source === "global") {
+            playGlobalRandomStation({ fromAutoRetry: true });
+          } else {
+            playRandomStation({ fromAutoRetry: true });
+          }
+        }, 350);
+
+        return true;
+      }
+
       function cancelReconnect(resetCounter = true) {
         if (reconnectTimerId !== null) {
           clearTimeout(reconnectTimerId);
@@ -2664,13 +2746,15 @@
         setPlayerState("loading", "Connexion au flux en cours…");
         loadTimeoutId = setTimeout(() => {
           if (playerBar.dataset.state === "loading") {
-            if (canAutoReconnect()) {
+            if (isRandomAutoMode) {
+              triggerRandomAutoSkip("délai dépassé");
+            } else if (canAutoReconnect()) {
               scheduleReconnect();
             } else {
               handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
             }
           }
-        }, LOAD_TIMEOUT_MS);
+        }, getEffectiveLoadTimeoutMs());
 
         const check = sanitizeAudioUrl(streamUrl);
         if (!check.ok) {
@@ -2700,10 +2784,16 @@
       }
 
       // Playback
-      function playStation(station) {
+      function playStation(station, options = {}) {
+        const { isRandom = false, randomSource = null, keepRandomRetries = false } = options;
         hideAlert();
         clearLoadTimeout();
         cancelReconnect(true);
+        cancelRandomAutoSkip({ resetMode: !isRandom, resetRetries: !keepRandomRetries });
+        if (isRandom) {
+          isRandomAutoMode = true;
+          randomModeSource = randomSource || "list";
+        }
         userPaused = false;
         hadPlaybackStarted = false;
         closeExitModal();
@@ -2713,6 +2803,9 @@
         if (!streamUrl) {
           currentStation = station;
           playerTitle.textContent = station.name || "Station sans nom";
+          if (isRandomAutoMode && triggerRandomAutoSkip("aucune URL de flux valide")) {
+            return;
+          }
           setPlayerState("error", "Aucun flux audio disponible pour cette station.");
           showAlert(`La station « ${station.name} » ne possède pas d'URL de flux valide.`);
           return;
@@ -2722,6 +2815,9 @@
         if (!urlCheck.ok) {
           currentStation = station;
           currentStreamUrl = "";
+          if (isRandomAutoMode && triggerRandomAutoSkip(urlCheck.reason)) {
+            return;
+          }
           resetAudioEl(audioCors);
           resetAudioEl(audioPlain);
           playPauseBtn.disabled = false;
@@ -2776,13 +2872,15 @@
 
         loadTimeoutId = setTimeout(() => {
           if (playerBar.dataset.state === "loading") {
-            if (usingCors && !corsFallbackTriggered) {
+            if (isRandomAutoMode) {
+              triggerRandomAutoSkip("délai dépassé");
+            } else if (usingCors && !corsFallbackTriggered) {
               fallbackToPlain(station, safeUrl);
             } else {
               handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
             }
           }
-        }, LOAD_TIMEOUT_MS);
+        }, getEffectiveLoadTimeoutMs());
 
         const playPromise = audioCors.play();
         if (playPromise && typeof playPromise.catch === "function") {
@@ -2863,6 +2961,7 @@
         } else {
           userPaused = true;
           cancelReconnect(true);
+          cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
           clearLoadTimeout();
           activeAudio.pause();
           setPlayerState("paused", `En pause — ${currentStation.country || "En direct"}`);
@@ -2870,6 +2969,10 @@
       }
 
       function handleStreamError(message) {
+        if (isRandomAutoMode && !userPaused) {
+          triggerRandomAutoSkip(message);
+          return;
+        }
         clearLoadTimeout();
         cancelReconnect(true);
         audioCors.pause();
@@ -2900,6 +3003,7 @@
           clearLoadTimeout();
           hadPlaybackStarted = true;
           cancelReconnect(true);
+          cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
           if (currentStation) {
             const details = [currentStation.country, formatBitrate(currentStation.bitrate)]
               .filter(Boolean)
@@ -3024,7 +3128,8 @@
         return EXCLUDED_RANDOM_STATION_RE.test(normalized);
       }
 
-      async function playGlobalRandomStation() {
+      async function playGlobalRandomStation(options = {}) {
+        const fromAutoRetry = Boolean(options && options.fromAutoRetry);
         if (isFetchingRandom) return;
         isFetchingRandom = true;
         vizRandomBtn.disabled = true;
@@ -3064,8 +3169,9 @@
               const candidates = data.filter((station) => {
                 if (!station || !station.stationuuid) return false;
                 if (currentUuid && station.stationuuid === currentUuid) return false;
+                if (failedRandomUuids.has(station.stationuuid)) return false;
+                if (!hasUsableCheckStatus(station)) return false;
                 if (!getStreamUrl(station) || !isStationHttps(station)) return false;
-                if (station.lastcheckok === 0) return false;
                 if (isExcludedTalkOrNewsStation(station)) return false;
                 return true;
               });
@@ -3080,8 +3186,14 @@
           }
 
           if (picked) {
-            playStation(picked);
+            playStation(picked, {
+              isRandom: true,
+              randomSource: "global",
+              keepRandomRetries: fromAutoRetry,
+            });
           } else {
+            cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
+            setPlayerState("error", "Flux indisponible");
             showAlert(
               lastError
                 ? "Impossible de contacter Radio Browser pour choisir une station aléatoire."
@@ -3096,15 +3208,31 @@
         }
       }
 
-      function playRandomStation() {
+      function playRandomStation(options = {}) {
+        const fromAutoRetry = Boolean(options && options.fromAutoRetry);
         const list = getCurrentList();
         if (list.length === 0) return;
-        let pool = list;
-        if (currentStation && list.length > 1) {
-          pool = list.filter((s) => s.stationuuid !== currentStation.stationuuid);
+
+        let pool = list.filter((s) => !failedRandomUuids.has(s.stationuuid));
+        if (currentStation && pool.length > 1) {
+          pool = pool.filter((s) => s.stationuuid !== currentStation.stationuuid);
         }
+
+        if (pool.length === 0) {
+          cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
+          setPlayerState("error", "Flux indisponible");
+          showAlert("Aucune autre station aléatoire valide disponible dans cette sélection.");
+          return;
+        }
+
         const pick = pool[Math.floor(Math.random() * pool.length)];
-        if (pick) playStation(pick);
+        if (pick) {
+          playStation(pick, {
+            isRandom: true,
+            randomSource: "list",
+            keepRandomRetries: fromAutoRetry,
+          });
+        }
       }
 
       function playNextStation() {
@@ -4093,6 +4221,7 @@
         closeExitModal();
         userPaused = true;
         cancelReconnect(true);
+        cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
         clearLoadTimeout();
         resetSleepTimer();
         if (castConnected && remotePlayer && remotePlayerController && !remotePlayer.isPaused) {
