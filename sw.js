@@ -1,4 +1,4 @@
-const CACHE_NAME = "onde-shell-v14";
+const CACHE_NAME = "onde-shell-v15";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const APP_SHELL = [
   "./icon.svg",
   "./icon-192.png",
   "./icon-512.png",
+  "./vendor/d3-array.min.js",
   "./vendor/d3-geo.min.js",
   "./vendor/topojson-client.min.js",
   "./vendor/countries-110m.json"

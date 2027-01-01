@@ -1603,6 +1603,7 @@
   <audio id="audioCors" preload="none" crossorigin="anonymous"></audio>
   <audio id="audioPlain" preload="none"></audio>
 
+  <script src="./vendor/d3-array.min.js"></script>
   <script src="./vendor/d3-geo.min.js"></script>
   <script src="./vendor/topojson-client.min.js"></script>
   <script>
@@ -2916,8 +2917,13 @@
           btn.setAttribute("aria-selected", String(active));
         });
         if (mode === "globe") {
-          ensureGlobeData();
-          updateGlobeTarget(currentStation);
+          try {
+            ensureGlobeData();
+            updateGlobeTarget(currentStation);
+          } catch (err) {
+            globeDataState = "error";
+            console.error("Erreur lors de l'initialisation du globe :", err);
+          }
         }
         if (persist) saveVizMode();
       }
@@ -3085,6 +3091,25 @@
         }
       }
 
+      function buildGlobeGraticule(step = 30, sampleStep = 5) {
+        const lines = [];
+        for (let lon = -180; lon < 180; lon += step) {
+          const line = [];
+          for (let lat = -90; lat <= 90; lat += sampleStep) {
+            line.push([lon, lat]);
+          }
+          lines.push(line);
+        }
+        for (let lat = -90 + step; lat < 90; lat += step) {
+          const line = [];
+          for (let lon = -180; lon <= 180; lon += sampleStep) {
+            line.push([lon, lat]);
+          }
+          lines.push(line);
+        }
+        return { type: "MultiLineString", coordinates: lines };
+      }
+
       function ensureGlobeData() {
         if (globeDataState !== "idle") return;
         if (!window.d3 || !window.topojson) {
@@ -3092,7 +3117,7 @@
           return;
         }
         globeDataState = "loading";
-        globeGraticule = d3.geoGraticule10();
+        globeGraticule = buildGlobeGraticule(30);
         globeProjection = d3.geoOrthographic().clipAngle(90).precision(0.6);
         globePath = d3.geoPath(globeProjection, vizCtx);
 
