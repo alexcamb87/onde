@@ -1323,6 +1323,33 @@
       background: var(--surface-hover);
     }
 
+    .viz-transport .viz-hq-btn.armed {
+      background: rgba(229, 231, 235, 0.12);
+      border-color: #e5e7eb;
+      color: #e5e7eb;
+      box-shadow: none;
+    }
+
+    .viz-transport .viz-hq-btn.armed:hover:not(:disabled) {
+      background: rgba(229, 231, 235, 0.2);
+      border-color: #f3f4f6;
+      color: #f3f4f6;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .viz-transport .viz-hq-btn.armed {
+        background: rgba(39, 39, 42, 0.08);
+        border-color: #52525b;
+        color: #27272a;
+      }
+
+      .viz-transport .viz-hq-btn.armed:hover:not(:disabled) {
+        background: rgba(39, 39, 42, 0.14);
+        border-color: #27272a;
+        color: #09090b;
+      }
+    }
+
     .viz-transport .viz-hq-btn.active {
       background: var(--accent);
       border-color: var(--accent);
@@ -2853,14 +2880,25 @@
       }
 
       function syncHqUI() {
-        const vizHqActive = hqOnly || isHqStation(currentStation);
+        const isCurrentHq = isHqStation(currentStation);
+        const isArmed = hqOnly && !isCurrentHq;
         if (hqChip) {
           hqChip.classList.toggle("active", hqOnly);
           hqChip.setAttribute("aria-pressed", String(hqOnly));
         }
         if (vizHqBtn) {
-          vizHqBtn.classList.toggle("active", vizHqActive);
-          vizHqBtn.setAttribute("aria-pressed", String(vizHqActive));
+          vizHqBtn.classList.toggle("active", isCurrentHq);
+          vizHqBtn.classList.toggle("armed", isArmed);
+          vizHqBtn.setAttribute("aria-pressed", String(hqOnly));
+          if (isCurrentHq) {
+            vizHqBtn.title = hqOnly
+              ? "Station HQ active (192 kbps et +) — filtre HQ actif"
+              : "Station HQ active (192 kbps et +) — cliquer pour activer le filtre HQ";
+          } else if (isArmed) {
+            vizHqBtn.title = "Filtre HQ armé — station actuelle < 192 kbps";
+          } else {
+            vizHqBtn.title = "HQ uniquement (192 kbps et +)";
+          }
         }
       }
 
@@ -3032,6 +3070,7 @@
         vizOverlay.dataset.state = state;
         playerStatusText.textContent = statusMessage;
         vizStatusText.textContent = statusMessage;
+        syncHqUI();
 
         const isPlaying = state === "playing";
         const isLoading = state === "loading";
@@ -3392,7 +3431,7 @@
 
       // Playback
       function playStation(station, options = {}) {
-        const { isRandom = false, randomSource = null, keepRandomRetries = false } = options;
+        const { isRandom = false, isResume = false, randomSource = null, keepRandomRetries = false } = options;
         hideAlert();
         clearLoadTimeout();
         clearCastLoadTimeout();
@@ -3443,7 +3482,7 @@
         }
 
         const safeUrl = urlCheck.url;
-        if (!isRandom && hqOnly && !isHqStation(station)) {
+        if (!isRandom && !isResume && hqOnly && !isHqStation(station)) {
           setHqOnly(false, { render: true });
         }
         currentStation = station;
@@ -3583,7 +3622,7 @@
             return;
           }
           if (!activeAudio.getAttribute("src")) {
-            playStation(currentStation);
+            playStation(currentStation, { isResume: true });
             return;
           }
           if (usingCors && audioCtx && audioCtx.state === "suspended") {
