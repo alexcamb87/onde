@@ -3125,11 +3125,12 @@
         const mediaInfo = new window.chrome.cast.media.MediaInfo(safeUrl, contentType);
         mediaInfo.streamType = window.chrome.cast.media.StreamType.LIVE;
 
-        const metadata = new window.chrome.cast.media.GenericMediaMetadata();
-        metadata.metadataType = window.chrome.cast.media.MetadataType.GENERIC;
+        const metadata = new window.chrome.cast.media.MusicTrackMediaMetadata();
+        metadata.metadataType = window.chrome.cast.media.MetadataType.MUSIC_TRACK;
         metadata.title = station.name || "Station sans nom";
-        const subtitleDetails = [station.country, formatBitrate(station.bitrate)].filter(Boolean).join(" • ");
-        metadata.subtitle = subtitleDetails ? `Onde • ${subtitleDetails}` : "Onde • En direct";
+        const artistDetails = [station.country, formatBitrate(station.bitrate)].filter(Boolean).join(" • ");
+        metadata.artist = artistDetails ? `Onde • ${artistDetails}` : "Onde • En direct";
+        metadata.albumName = "Onde";
         const castImageUrl = getHttpsLogoUrl(station) || getFallbackArtworkPngUrl();
         if (castImageUrl) {
           metadata.images = [new window.chrome.cast.Image(castImageUrl)];
