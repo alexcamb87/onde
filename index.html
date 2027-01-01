@@ -688,6 +688,15 @@
       display: flex;
       align-items: center;
       padding: 0 20px;
+      transition: background 0.16s ease;
+    }
+
+    .player-bar:not([data-state="idle"]) {
+      cursor: pointer;
+    }
+
+    .player-bar:not([data-state="idle"]):hover {
+      background: var(--bg-elevated);
     }
 
     .player-inner {
@@ -875,7 +884,7 @@
       background: rgba(245, 158, 11, 0.24);
     }
 
-    /* Fullscreen Visualizer Overlay */
+    /* Fullscreen Player & Visualizer Overlay (YouTube Music style) */
     .viz-overlay {
       position: fixed;
       inset: 0;
@@ -883,105 +892,43 @@
       display: flex;
       flex-direction: column;
       background:
-        radial-gradient(800px 520px at 50% 45%, rgba(245, 158, 11, 0.12), transparent 65%),
+        radial-gradient(900px 560px at 50% 38%, rgba(245, 158, 11, 0.14), transparent 68%),
         var(--bg);
+      transform: translateY(100%);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      will-change: transform, opacity;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .viz-overlay.open {
+      transform: translateY(0);
       opacity: 1;
       pointer-events: auto;
     }
 
     .viz-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 20px 24px;
-      z-index: 2;
-    }
-
-    .viz-station {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
-
-    .viz-art {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
       display: grid;
-      place-items: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      font-weight: 700;
-      color: var(--accent-on-soft);
-    }
-
-    .viz-art img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .viz-meta {
-      min-width: 0;
-    }
-
-    .viz-name {
-      font-size: 1.15rem;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .viz-status-row {
-      display: flex;
+      grid-template-columns: 44px 1fr 44px;
       align-items: center;
-      gap: 8px;
-      margin-top: 2px;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-    }
-
-    .viz-pill {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: var(--accent-on-soft-strong);
-      white-space: nowrap;
-    }
-
-    .viz-pill.generative {
-      background: var(--hover-overlay);
-      border-color: var(--border-strong);
-      color: var(--text-secondary);
+      gap: 12px;
+      padding: 16px 20px 8px;
+      z-index: 2;
+      flex-shrink: 0;
     }
 
     .viz-close {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 38px;
-      padding: 0 14px;
-      border-radius: 999px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
       background: var(--hover-overlay);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border);
       color: var(--text);
-      font-size: 0.84rem;
-      font-weight: 500;
-      transition: background 0.15s;
+      transition: background 0.15s, transform 0.12s;
       flex-shrink: 0;
     }
 
@@ -989,10 +936,28 @@
       background: var(--hover-overlay-strong);
     }
 
+    .viz-close:active {
+      transform: scale(0.94);
+    }
+
+    .viz-header-label {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .viz-header-spacer {
+      width: 42px;
+      height: 42px;
+    }
+
     .viz-stage {
       position: relative;
       flex: 1;
-      min-height: 0;
+      min-height: 180px;
       width: 100%;
     }
 
@@ -1007,23 +972,27 @@
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
-      width: 96px;
-      height: 96px;
+      width: 124px;
+      height: 124px;
       border-radius: 50%;
       overflow: hidden;
       background: var(--controls-bg);
       border: 2px solid var(--border-strong);
-      display: none;
+      display: grid;
       place-items: center;
-      font-size: 1.5rem;
+      font-size: 2rem;
       font-weight: 700;
       color: var(--accent-on-soft-strong);
       pointer-events: none;
-      box-shadow: 0 0 36px rgba(245, 158, 11, 0.22);
+      box-shadow: 0 12px 44px rgba(0, 0, 0, 0.35), 0 0 42px rgba(245, 158, 11, 0.22);
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
-    .viz-center-art.visible {
-      display: grid;
+    .viz-center-art.subtle {
+      opacity: 0.88;
+      width: 92px;
+      height: 92px;
+      font-size: 1.45rem;
     }
 
     .viz-center-art img {
@@ -1032,14 +1001,21 @@
       object-fit: cover;
     }
 
-    .viz-footer {
+    .viz-bottom {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 8px 24px 28px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      padding: 18px 24px 24px;
+      flex-direction: column;
+      gap: 18px;
       z-index: 2;
+      flex-shrink: 0;
+    }
+
+    .viz-modes-wrap {
+      display: flex;
+      justify-content: center;
     }
 
     .viz-modes {
@@ -1054,7 +1030,7 @@
     .viz-mode-btn {
       padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 500;
       color: var(--text-secondary);
       transition: background 0.15s, color 0.15s;
@@ -1070,10 +1046,113 @@
       font-weight: 600;
     }
 
+    .viz-info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .viz-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .viz-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viz-details {
+      margin-top: 3px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viz-status-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 4px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viz-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .viz-overlay[data-state="playing"] .viz-status-dot {
+      background: var(--success);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    .viz-overlay[data-state="loading"] .viz-status-dot {
+      background: var(--warning);
+      animation: pulse 0.9s ease-in-out infinite;
+    }
+
+    .viz-overlay[data-state="error"] .viz-status-dot {
+      background: var(--danger);
+    }
+
+    .viz-fav-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
     .viz-transport {
       display: flex;
       align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .viz-transport .icon-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      color: var(--text);
+    }
+
+    .viz-transport .icon-btn:hover:not(:disabled) {
+      background: var(--hover-overlay-strong);
+    }
+
+    .viz-transport .play-btn {
+      width: 66px;
+      height: 66px;
+      box-shadow: 0 8px 28px var(--accent-glow);
+    }
+
+    .viz-volume-row {
+      display: flex;
+      align-items: center;
       gap: 12px;
+      width: 100%;
+    }
+
+    .viz-volume-row .volume-slider {
+      flex: 1;
+      width: auto;
     }
 
     .volume-slider {
@@ -1181,18 +1260,38 @@
         width: auto;
       }
 
-      .viz-header,
-      .viz-footer {
-        padding: 14px 16px;
+      .viz-header {
+        padding: 12px 14px 4px;
       }
 
-      .viz-footer {
-        justify-content: center;
+      .viz-bottom {
+        padding: 6px 18px 22px;
+        gap: 14px;
+      }
+
+      .viz-name {
+        font-size: 1.2rem;
+      }
+
+      .viz-transport {
+        gap: 10px;
+      }
+
+      .viz-transport .play-btn {
+        width: 60px;
+        height: 60px;
       }
 
       .viz-center-art {
-        width: 76px;
-        height: 76px;
+        width: 96px;
+        height: 96px;
+        font-size: 1.6rem;
+      }
+
+      .viz-center-art.subtle {
+        width: 72px;
+        height: 72px;
+        font-size: 1.2rem;
       }
     }
   </style>
@@ -1428,22 +1527,16 @@
     </div>
   </footer>
 
-  <!-- Visualiseur plein écran -->
-  <div class="viz-overlay" id="vizOverlay" role="dialog" aria-modal="true" aria-label="Visualiseur audio plein écran" aria-hidden="true">
+  <!-- Lecteur plein écran façon YouTube Music -->
+  <div class="viz-overlay" id="vizOverlay" data-state="idle" role="dialog" aria-modal="true" aria-label="Lecteur plein écran" aria-hidden="true">
     <div class="viz-header">
-      <div class="viz-station">
-        <div class="viz-art" id="vizArt"></div>
-        <div class="viz-meta">
-          <div class="viz-name" id="vizTitle">Aucune station</div>
-          <div class="viz-status-row">
-            <span id="vizStatusText">En attente</span>
-            <span class="viz-pill" id="vizSourceBadge">Audio réactif</span>
-          </div>
-        </div>
-      </div>
-      <button type="button" class="viz-close" id="closeVizBtn" aria-label="Fermer le visualiseur">
-        <span>Fermer</span>
+      <button type="button" class="viz-close" id="closeVizBtn" aria-label="Fermer le lecteur plein écran" title="Réduire (Échap)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
+      <div class="viz-header-label">Onde</div>
+      <div class="viz-header-spacer" aria-hidden="true"></div>
     </div>
 
     <div class="viz-stage" id="vizStage">
@@ -1451,36 +1544,74 @@
       <div class="viz-center-art" id="vizCenterArt"></div>
     </div>
 
-    <div class="viz-footer">
-      <div class="viz-modes" role="tablist" aria-label="Style du visualiseur">
-        <button type="button" class="viz-mode-btn active" data-viz="bars" role="tab" aria-selected="true">Barres</button>
-        <button type="button" class="viz-mode-btn" data-viz="wave" role="tab" aria-selected="false">Oscilloscope</button>
-        <button type="button" class="viz-mode-btn" data-viz="ring" role="tab" aria-selected="false">Anneau</button>
+    <div class="viz-bottom">
+      <div class="viz-modes-wrap">
+        <div class="viz-modes" role="tablist" aria-label="Style du visualiseur">
+          <button type="button" class="viz-mode-btn active" data-viz="bars" role="tab" aria-selected="true">Barres</button>
+          <button type="button" class="viz-mode-btn" data-viz="wave" role="tab" aria-selected="false">Oscilloscope</button>
+          <button type="button" class="viz-mode-btn" data-viz="waves" role="tab" aria-selected="false">Vagues</button>
+        </div>
+      </div>
+
+      <div class="viz-info-row">
+        <div class="viz-meta">
+          <div class="viz-name" id="vizTitle">Aucune station</div>
+          <div class="viz-details" id="vizDetails"></div>
+          <div class="viz-status-row">
+            <span class="viz-status-dot" aria-hidden="true"></span>
+            <span id="vizStatusText">En attente</span>
+          </div>
+        </div>
+        <button type="button" class="fav-btn viz-fav-btn" id="vizFavBtn" aria-label="Ajouter aux favoris" title="Ajouter aux favoris">
+          <svg id="vizFavOutline" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z" />
+          </svg>
+          <svg id="vizFavFilled" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display: none;" aria-hidden="true">
+            <path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z" />
+          </svg>
+        </button>
       </div>
 
       <div class="viz-transport">
-        <button type="button" class="btn-subtle" id="vizRandomBtn" title="Station aléatoire">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="icon-btn" id="vizRandomBtn" aria-label="Station aléatoire" title="Station aléatoire">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="16 3 21 3 21 8" />
             <line x1="4" y1="20" x2="21" y2="3" />
             <polyline points="21 16 21 21 16 21" />
             <line x1="15" y1="15" x2="21" y2="21" />
             <line x1="4" y1="4" x2="9" y2="9" />
           </svg>
-          <span>Aléatoire</span>
+        </button>
+        <button type="button" class="icon-btn" id="vizPrevBtn" aria-label="Station précédente" title="Station précédente">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 5h2.4v14H6V5zm3.6 7L19 5.6v12.8L9.6 12z" />
+          </svg>
         </button>
         <button type="button" class="play-btn" id="vizPlayPauseBtn" aria-label="Lecture / Pause">
-          <svg id="vizPlayIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <svg id="vizPlayIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" />
           </svg>
-          <svg id="vizPauseIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+          <svg id="vizPauseIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
             <rect x="6" y="5" width="4.5" height="14" rx="1.2" />
             <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" />
           </svg>
         </button>
+        <button type="button" class="icon-btn" id="vizNextBtn" aria-label="Station suivante" title="Station suivante">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M15.6 5H18v14h-2.4V5zM5 18.4V5.6L14.4 12 5 18.4z" />
+          </svg>
+        </button>
+        <button type="button" class="icon-btn cast-btn" id="vizCastBtn" hidden aria-label="Diffuser sur un appareil Cast" title="Diffuser sur un appareil Cast">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 16.1A5 5 0 0 1 5.9 20" />
+            <path d="M2 12.05A9 9 0 0 1 9.95 20" />
+            <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
+            <line x1="2" y1="20" x2="2.01" y2="20" />
+          </svg>
+        </button>
       </div>
 
-      <div class="volume-control">
+      <div class="viz-volume-row">
         <button type="button" class="icon-btn" id="vizMuteBtn" aria-label="Muet" title="Muet (M)">
           <svg id="vizVolHighIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -1562,17 +1693,22 @@
 
       // Visualizer DOM
       const vizOverlay = document.getElementById("vizOverlay");
-      const vizArt = document.getElementById("vizArt");
       const vizTitle = document.getElementById("vizTitle");
+      const vizDetails = document.getElementById("vizDetails");
       const vizStatusText = document.getElementById("vizStatusText");
-      const vizSourceBadge = document.getElementById("vizSourceBadge");
       const closeVizBtn = document.getElementById("closeVizBtn");
       const vizStage = document.getElementById("vizStage");
       const vizCanvas = document.getElementById("vizCanvas");
       const vizCtx = vizCanvas.getContext("2d");
       const vizCenterArt = document.getElementById("vizCenterArt");
       const vizModeBtns = Array.from(document.querySelectorAll(".viz-mode-btn"));
+      const vizFavBtn = document.getElementById("vizFavBtn");
+      const vizFavOutline = document.getElementById("vizFavOutline");
+      const vizFavFilled = document.getElementById("vizFavFilled");
       const vizRandomBtn = document.getElementById("vizRandomBtn");
+      const vizPrevBtn = document.getElementById("vizPrevBtn");
+      const vizNextBtn = document.getElementById("vizNextBtn");
+      const vizCastBtn = document.getElementById("vizCastBtn");
       const vizPlayPauseBtn = document.getElementById("vizPlayPauseBtn");
       const vizPlayIcon = document.getElementById("vizPlayIcon");
       const vizPauseIcon = document.getElementById("vizPauseIcon");
@@ -1618,6 +1754,17 @@
       let vizBarPeaks = new Float32Array(64);
       let vizWidth = 0;
       let vizHeight = 0;
+      let pushedPlayerHistory = false;
+      let pushedFavHistory = false;
+
+      // Ensure base history state for Android Back gesture handling
+      try {
+        if (!history.state || !history.state.ondeView) {
+          history.replaceState({ ondeView: "explore" }, "");
+        }
+      } catch {
+        // ignore history errors in restricted contexts
+      }
 
       // Init state & UI
       applyVolume(volumeState.volume, volumeState.muted, false);
@@ -1715,7 +1862,8 @@
       function loadVizMode() {
         try {
           const raw = localStorage.getItem(STORAGE_VIZ);
-          if (raw === "bars" || raw === "wave" || raw === "ring") return raw;
+          if (raw === "bars" || raw === "wave" || raw === "waves") return raw;
+          if (raw === "ring") return "waves";
         } catch {
           // ignore
         }
@@ -1766,13 +1914,31 @@
         return faviconUrl && isHttpsUrl(faviconUrl) ? faviconUrl : "";
       }
 
+      function guessArtworkMimeType(url) {
+        const clean = (url || "").split(/[?#]/)[0].toLowerCase();
+        if (clean.endsWith(".png")) return "image/png";
+        if (clean.endsWith(".jpg") || clean.endsWith(".jpeg")) return "image/jpeg";
+        if (clean.endsWith(".webp")) return "image/webp";
+        if (clean.endsWith(".gif")) return "image/gif";
+        if (clean.endsWith(".svg")) return "image/svg+xml";
+        if (clean.endsWith(".ico")) return "image/x-icon";
+        if (clean.endsWith(".avif")) return "image/avif";
+        return "";
+      }
+
       function updateMediaSessionMetadata(station) {
         if (!("mediaSession" in navigator) || typeof MediaMetadata !== "function" || !station) return;
         const logoUrl = getHttpsLogoUrl(station);
         const fallbackIconUrl = new URL("./icon.svg", window.location.href).href;
-        const artwork = logoUrl
-          ? [{ src: logoUrl }]
-          : [{ src: fallbackIconUrl, sizes: "128x128", type: "image/svg+xml" }];
+        let artwork;
+        if (logoUrl) {
+          const mimeType = guessArtworkMimeType(logoUrl);
+          const entry = { src: logoUrl };
+          if (mimeType) entry.type = mimeType;
+          artwork = [entry];
+        } else {
+          artwork = [{ src: fallbackIconUrl, sizes: "128x128", type: "image/svg+xml" }];
+        }
 
         const firstTag = (station.tags || "")
           .split(",")
@@ -1813,6 +1979,8 @@
               setPlayerState("paused", "Arrêté");
             }
           },
+          previoustrack: () => playPreviousStation(),
+          nexttrack: () => playNextStation(),
         };
         Object.entries(handlers).forEach(([action, handler]) => {
           try {
@@ -1925,7 +2093,27 @@
           });
         }
         saveFavorites();
+        updateVizFavUI();
         renderStations();
+      }
+
+      function updateVizFavUI() {
+        const fav = Boolean(currentStation && isFavorite(currentStation.stationuuid));
+        vizFavBtn.disabled = !currentStation;
+        vizFavBtn.classList.toggle("is-fav", fav);
+        vizFavBtn.setAttribute("aria-label", fav ? "Retirer des favoris" : "Ajouter aux favoris");
+        vizFavBtn.title = fav ? "Retirer des favoris" : "Ajouter aux favoris";
+        vizFavOutline.style.display = fav ? "none" : "block";
+        vizFavFilled.style.display = fav ? "block" : "none";
+      }
+
+      function updateVizDetails(station) {
+        if (!station) {
+          vizDetails.textContent = "";
+          return;
+        }
+        const parts = [station.country || station.countrycode || "International", formatBitrate(station.bitrate)];
+        vizDetails.textContent = parts.filter(Boolean).join(" • ");
       }
 
       function updateFavCount() {
@@ -1986,6 +2174,7 @@
 
       function setPlayerState(state, statusMessage) {
         playerBar.dataset.state = state;
+        vizOverlay.dataset.state = state;
         playerStatusText.textContent = statusMessage;
         vizStatusText.textContent = statusMessage;
 
@@ -2010,8 +2199,6 @@
           else if (state === "paused" || state === "error") navigator.mediaSession.playbackState = "paused";
           else if (state === "idle") navigator.mediaSession.playbackState = "none";
         }
-
-        updateVizBadge();
 
         // Update active card visual overlay
         document.querySelectorAll(".station-card").forEach((card) => {
@@ -2051,16 +2238,6 @@
         vizMuteBtn.classList.toggle("muted", isMuted);
       }
 
-      function updateVizBadge() {
-        if (useGenerative || !usingCors) {
-          vizSourceBadge.textContent = "Animation générative";
-          vizSourceBadge.classList.add("generative");
-        } else {
-          vizSourceBadge.textContent = "Audio réactif";
-          vizSourceBadge.classList.remove("generative");
-        }
-      }
-
       // Web Audio setup (only on audioCors; audioPlain stays untainted so audio never goes silent)
       function ensureAudioGraph() {
         if (audioCtx) {
@@ -2072,7 +2249,6 @@
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) {
           useGenerative = true;
-          updateVizBadge();
           return false;
         }
         try {
@@ -2091,7 +2267,6 @@
           return true;
         } catch {
           useGenerative = true;
-          updateVizBadge();
           return false;
         }
       }
@@ -2114,7 +2289,6 @@
         silentFrames = 0;
         resetAudioEl(audioCors);
         activeAudio = audioPlain;
-        updateVizBadge();
 
         clearLoadTimeout();
         setPlayerState("loading", "Connexion au flux en cours…");
@@ -2171,8 +2345,9 @@
           openVizBtn.disabled = false;
           playerTitle.textContent = station.name || "Station sans nom";
           vizTitle.textContent = station.name || "Station sans nom";
+          updateVizDetails(station);
+          updateVizFavUI();
           createStationArt(station, playerArt);
-          createStationArt(station, vizArt);
           createStationArt(station, vizCenterArt);
           setPlayerState("error", "Flux HTTP bloqué");
           showAlert(`La station « ${station.name} » ne peut pas être lue : ${urlCheck.reason}`);
@@ -2186,8 +2361,9 @@
         openVizBtn.disabled = false;
         playerTitle.textContent = station.name || "Station sans nom";
         vizTitle.textContent = station.name || "Station sans nom";
+        updateVizDetails(station);
+        updateVizFavUI();
         createStationArt(station, playerArt);
-        createStationArt(station, vizArt);
         createStationArt(station, vizCenterArt);
         updateMediaSessionMetadata(station);
 
@@ -2196,7 +2372,6 @@
           resetAudioEl(audioCors);
           resetAudioEl(audioPlain);
           useGenerative = true;
-          updateVizBadge();
           loadMediaOnCast(station, safeUrl);
           return;
         }
@@ -2210,7 +2385,6 @@
         silentFrames = 0;
         activeAudio = audioCors;
         ensureAudioGraph();
-        updateVizBadge();
 
         setPlayerState("loading", "Connexion au flux en cours…");
 
@@ -2431,7 +2605,7 @@
         }
       }
 
-      // Discovery: Random station
+      // Discovery: Random, Previous & Next station
       function playRandomStation() {
         const list = getCurrentList();
         if (list.length === 0) return;
@@ -2443,11 +2617,33 @@
         if (pick) playStation(pick);
       }
 
+      function playNextStation() {
+        const list = getCurrentList();
+        if (list.length === 0) return;
+        const idx = currentStation
+          ? list.findIndex((s) => s.stationuuid === currentStation.stationuuid)
+          : -1;
+        const nextIdx = idx === -1 ? 0 : (idx + 1) % list.length;
+        playStation(list[nextIdx]);
+      }
+
+      function playPreviousStation() {
+        const list = getCurrentList();
+        if (list.length === 0) return;
+        const idx = currentStation
+          ? list.findIndex((s) => s.stationuuid === currentStation.stationuuid)
+          : -1;
+        const prevIdx = idx === -1 ? list.length - 1 : (idx - 1 + list.length) % list.length;
+        playStation(list[prevIdx]);
+      }
+
       // Render station list
       function renderStations() {
         const list = getCurrentList();
         randomBtn.disabled = list.length === 0;
         vizRandomBtn.disabled = list.length === 0;
+        vizPrevBtn.disabled = list.length === 0;
+        vizNextBtn.disabled = list.length === 0;
 
         if (currentTab === "favorites") {
           resultsInfo.textContent =
@@ -2576,15 +2772,34 @@
         });
       }
 
-      function switchTab(tab) {
+      function switchTab(tab, { fromPopState = false } = {}) {
+        const prevTab = currentTab;
         currentTab = tab;
         tabExplore.classList.toggle("active", tab === "explore");
         tabFavorites.classList.toggle("active", tab === "favorites");
         controlsPanel.style.display = tab === "explore" ? "flex" : "none";
         renderStations();
+
+        if (!fromPopState && prevTab !== tab) {
+          if (tab === "favorites" && !pushedFavHistory) {
+            try {
+              history.pushState({ ondeView: "favorites" }, "");
+              pushedFavHistory = true;
+            } catch {
+              // ignore
+            }
+          } else if (tab === "explore" && pushedFavHistory) {
+            pushedFavHistory = false;
+            try {
+              history.back();
+            } catch {
+              // ignore
+            }
+          }
+        }
       }
 
-      // Fullscreen Visualizer
+      // Fullscreen Player & Visualizer
       function setVizMode(mode, persist = true) {
         vizMode = mode;
         vizModeBtns.forEach((btn) => {
@@ -2592,7 +2807,7 @@
           btn.classList.toggle("active", active);
           btn.setAttribute("aria-selected", String(active));
         });
-        vizCenterArt.classList.toggle("visible", mode === "ring");
+        vizCenterArt.classList.toggle("subtle", mode !== "waves");
         if (persist) saveVizMode();
       }
 
@@ -2607,11 +2822,21 @@
       }
 
       function openVisualizer() {
-        if (!currentStation) return;
+        if (!currentStation || vizOpen) return;
         vizOpen = true;
         vizOverlay.classList.add("open");
         vizOverlay.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
+        updateVizDetails(currentStation);
+        updateVizFavUI();
+        if (!pushedPlayerHistory) {
+          try {
+            history.pushState({ ondeView: "player" }, "");
+            pushedPlayerHistory = true;
+          } catch {
+            // ignore
+          }
+        }
         resizeVizCanvas();
         if (usingCors && audioCtx && audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
@@ -2619,7 +2844,7 @@
         startVizLoop();
       }
 
-      function closeVisualizer() {
+      function closeVisualizer({ fromPopState = false } = {}) {
         if (!vizOpen) return;
         vizOpen = false;
         vizOverlay.classList.remove("open");
@@ -2628,6 +2853,16 @@
         if (vizRafId !== null) {
           cancelAnimationFrame(vizRafId);
           vizRafId = null;
+        }
+        if (!fromPopState && pushedPlayerHistory) {
+          pushedPlayerHistory = false;
+          try {
+            history.back();
+          } catch {
+            // ignore
+          }
+        } else if (fromPopState) {
+          pushedPlayerHistory = false;
         }
       }
 
@@ -2685,7 +2920,6 @@
               if (silentFrames > 90) {
                 // Likely CORS-tainted or silent analyser output -> switch smoothly to generative
                 useGenerative = true;
-                updateVizBadge();
               }
             } else {
               silentFrames = 0;
@@ -2705,7 +2939,7 @@
           } else if (vizMode === "wave") {
             drawWave(activeWave, w, h);
           } else {
-            drawRing(activeFreq, w, h, t);
+            drawWaves(activeFreq, activeWave, w, h, t, isPlaying);
           }
         };
 
@@ -2780,53 +3014,91 @@
         vizCtx.restore();
       }
 
-      function drawRing(data, w, h, t) {
-        const cx = w * 0.5;
-        const cy = h * 0.5;
-        const minDim = Math.min(w, h);
-        const baseR = Math.max(64, minDim * 0.17);
-        const maxExtra = minDim * 0.22;
-        const count = 84;
+      function drawWaves(freq, wave, w, h, t, isPlaying) {
+        const midY = h * 0.5;
+        const maxAmp = Math.min(h * 0.34, 150);
 
-        // Average bass energy for pulsing ring glow
+        // Compute band energies from frequency data
         let bass = 0;
-        for (let i = 0; i < 12; i++) bass += data[i];
-        bass = bass / (12 * 255);
+        let mid = 0;
+        let high = 0;
+        const n = freq.length;
+        const bassEnd = Math.max(1, Math.floor(n * 0.14));
+        const midEnd = Math.max(bassEnd + 1, Math.floor(n * 0.45));
+        for (let i = 0; i < bassEnd; i++) bass += freq[i];
+        for (let i = bassEnd; i < midEnd; i++) mid += freq[i];
+        for (let i = midEnd; i < n; i++) high += freq[i];
+        bass /= bassEnd * 255;
+        mid /= (midEnd - bassEnd) * 255;
+        high /= Math.max(1, n - midEnd) * 255;
 
-        const glowR = baseR + 10 + bass * 22;
-        const glow = vizCtx.createRadialGradient(cx, cy, baseR * 0.8, cx, cy, glowR + 40);
-        glow.addColorStop(0, "rgba(245, 158, 11, 0.3)");
-        glow.addColorStop(0.6, "rgba(217, 119, 6, 0.12)");
+        const baseScale = isPlaying ? 1 : 0.22;
+        const energy = Math.min(1, bass * 0.55 + mid * 0.35 + high * 0.15) * baseScale;
+
+        // Soft ambient glow behind the center waves
+        const glow = vizCtx.createRadialGradient(w * 0.5, midY, 12, w * 0.5, midY, Math.max(w, h) * 0.42);
+        glow.addColorStop(0, `rgba(245, 158, 11, ${0.14 + energy * 0.18})`);
+        glow.addColorStop(0.55, `rgba(217, 119, 6, ${0.05 + energy * 0.08})`);
         glow.addColorStop(1, "rgba(217, 119, 6, 0)");
         vizCtx.fillStyle = glow;
-        vizCtx.beginPath();
-        vizCtx.arc(cx, cy, glowR + 40, 0, Math.PI * 2);
-        vizCtx.fill();
+        vizCtx.fillRect(0, 0, w, h);
 
-        // Base circle
-        vizCtx.strokeStyle = "rgba(245, 158, 11, 0.55)";
-        vizCtx.lineWidth = 2;
-        vizCtx.beginPath();
-        vizCtx.arc(cx, cy, baseR + bass * 8, 0, Math.PI * 2);
-        vizCtx.stroke();
+        const layers = [
+          { freq: 1.5, speed: 0.75, phase: 0.0, amp: (0.48 + bass * 0.65) * baseScale, stroke: "rgba(217, 119, 6, 0.36)", fill: "rgba(217, 119, 6, 0.08)", width: 2.0 },
+          { freq: 2.1, speed: -1.05, phase: 1.2, amp: (0.38 + mid * 0.72) * baseScale, stroke: "rgba(245, 158, 11, 0.52)", fill: "rgba(245, 158, 11, 0.10)", width: 2.4 },
+          { freq: 2.8, speed: 1.35, phase: 2.6, amp: (0.32 + bass * 0.5 + mid * 0.4) * baseScale, stroke: "rgba(251, 191, 36, 0.64)", fill: "rgba(251, 191, 36, 0.09)", width: 2.6 },
+          { freq: 3.4, speed: -1.65, phase: 4.1, amp: (0.24 + high * 0.65 + mid * 0.3) * baseScale, stroke: "rgba(253, 230, 138, 0.58)", fill: "rgba(253, 230, 138, 0.07)", width: 1.9 },
+          { freq: 1.8, speed: 0.55, phase: 5.0, amp: (0.42 + energy * 0.55) * baseScale, stroke: "rgba(245, 158, 11, 0.42)", fill: "rgba(245, 158, 11, 0.06)", width: 1.6 },
+        ];
 
-        // Radial bars
+        const steps = Math.min(180, Math.max(72, Math.floor(w / 6)));
+
+        vizCtx.save();
         vizCtx.lineCap = "round";
-        for (let i = 0; i < count; i++) {
-          const angle = (i / count) * Math.PI * 2 + t * 0.22;
-          const idx = Math.floor((Math.abs((i / count) * 2 - 1)) * (data.length * 0.72));
-          const val = data[idx] / 255;
-          const r1 = baseR + 8 + bass * 8;
-          const r2 = r1 + Math.max(4, val * maxExtra);
+        vizCtx.lineJoin = "round";
 
-          const hue = 32 + val * 16;
-          vizCtx.strokeStyle = `hsla(${hue}, 94%, ${50 + val * 18}%, 0.9)`;
-          vizCtx.lineWidth = Math.max(2.5, minDim * 0.006);
+        for (let l = 0; l < layers.length; l++) {
+          const layer = layers[l];
+          const pts = new Array(steps + 1);
+
+          for (let i = 0; i <= steps; i++) {
+            const p = i / steps;
+            const x = p * w;
+            // Smooth bell envelope so waves taper cleanly at edges
+            const env = Math.pow(Math.sin(p * Math.PI), 1.35);
+            const wIdx = Math.floor(p * (wave.length - 1));
+            const timeOffset = ((wave[wIdx] - 128) / 128) * 0.28 * baseScale;
+            const s1 = Math.sin(p * Math.PI * 2 * layer.freq + t * layer.speed + layer.phase);
+            const s2 = Math.cos(p * Math.PI * 2 * (layer.freq * 0.55) - t * (layer.speed * 0.65) + layer.phase);
+            const y = midY + (s1 * 0.68 + s2 * 0.32 + timeOffset) * env * maxAmp * layer.amp;
+            pts[i] = { x, y };
+          }
+
+          // Translucent filled wave body mirrored gently toward midY
           vizCtx.beginPath();
-          vizCtx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
-          vizCtx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+          vizCtx.moveTo(0, midY);
+          for (let i = 0; i <= steps; i++) {
+            vizCtx.lineTo(pts[i].x, pts[i].y);
+          }
+          vizCtx.lineTo(w, midY);
+          vizCtx.closePath();
+          vizCtx.fillStyle = layer.fill;
+          vizCtx.fill();
+
+          // Luminous smooth crest stroke
+          vizCtx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            if (i === 0) vizCtx.moveTo(pts[i].x, pts[i].y);
+            else vizCtx.lineTo(pts[i].x, pts[i].y);
+          }
+          vizCtx.strokeStyle = layer.stroke;
+          vizCtx.lineWidth = layer.width;
+          vizCtx.shadowColor = "rgba(245, 158, 11, 0.35)";
+          vizCtx.shadowBlur = l === 2 ? 14 : 6;
           vizCtx.stroke();
         }
+
+        vizCtx.restore();
       }
 
       // Google Cast Sender SDK integration
@@ -2840,20 +3112,26 @@
       }
 
       function updateCastButtonUI(castState) {
+        const castButtons = [castBtn, vizCastBtn];
         if (!window.cast || !window.cast.framework) {
-          castBtn.hidden = true;
-          castBtn.classList.remove("connected");
+          castButtons.forEach((btn) => {
+            btn.hidden = true;
+            btn.classList.remove("connected");
+          });
           return;
         }
         const CastState = window.cast.framework.CastState;
         const available = castState !== CastState.NO_DEVICES_AVAILABLE;
         const connected = castState === CastState.CONNECTED;
-        castBtn.hidden = !available;
-        castBtn.classList.toggle("connected", connected);
-        castBtn.title = connected
+        const label = connected
           ? `Connecté à ${castDeviceName || "Cast"} — gérer la diffusion`
           : "Diffuser sur un appareil Cast";
-        castBtn.setAttribute("aria-label", castBtn.title);
+        castButtons.forEach((btn) => {
+          btn.hidden = !available;
+          btn.classList.toggle("connected", connected);
+          btn.title = label;
+          btn.setAttribute("aria-label", label);
+        });
       }
 
       function syncPlayerFromCast() {
@@ -2931,7 +3209,6 @@
         resetAudioEl(audioCors);
         resetAudioEl(audioPlain);
         useGenerative = true;
-        updateVizBadge();
         updateCastButtonUI(window.cast.framework.CastState.CONNECTED);
 
         if (remotePlayer) {
@@ -3030,14 +3307,17 @@
         initGoogleCast();
       }
 
-      castBtn.addEventListener("click", () => {
+      function handleCastClick() {
         if (!castContext) return;
         castContext.requestSession().catch((err) => {
           if (err && err !== "cancel") {
             console.warn("Google Cast session error:", err);
           }
         });
-      });
+      }
+
+      castBtn.addEventListener("click", handleCastClick);
+      vizCastBtn.addEventListener("click", handleCastClick);
 
       // Events
       tabExplore.addEventListener("click", () => switchTab("explore"));
@@ -3045,6 +3325,31 @@
 
       randomBtn.addEventListener("click", playRandomStation);
       vizRandomBtn.addEventListener("click", playRandomStation);
+      vizPrevBtn.addEventListener("click", playPreviousStation);
+      vizNextBtn.addEventListener("click", playNextStation);
+      vizFavBtn.addEventListener("click", () => {
+        if (currentStation) toggleFavorite(currentStation);
+      });
+
+      // Open fullscreen player when clicking anywhere on the mini-bar outside internal controls
+      playerBar.addEventListener("click", (e) => {
+        if (!currentStation) return;
+        if (e.target.closest("button, input, a, select")) return;
+        openVisualizer();
+      });
+
+      // Android Back gesture / browser history integration
+      window.addEventListener("popstate", (event) => {
+        if (vizOpen) {
+          closeVisualizer({ fromPopState: true });
+          return;
+        }
+        const targetView = event.state && event.state.ondeView;
+        if (currentTab === "favorites" && targetView !== "favorites") {
+          pushedFavHistory = false;
+          switchTab("explore", { fromPopState: true });
+        }
+      });
 
       searchForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -3084,7 +3389,7 @@
       playPauseBtn.addEventListener("click", togglePlayPause);
       vizPlayPauseBtn.addEventListener("click", togglePlayPause);
       openVizBtn.addEventListener("click", openVisualizer);
-      closeVizBtn.addEventListener("click", closeVisualizer);
+      closeVizBtn.addEventListener("click", () => closeVisualizer());
 
       vizModeBtns.forEach((btn) => {
         btn.addEventListener("click", () => setVizMode(btn.dataset.viz));
