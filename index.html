@@ -3,33 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0d12" />
+  <meta name="theme-color" content="#09090B" />
   <title>Onde — Lecteur de Webradio</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <style>
     :root {
-      --bg: #0b0d12;
-      --bg-elevated: #12161f;
-      --surface: #171c28;
-      --surface-hover: #1e2434;
-      --surface-active: #20283d;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --text: #eef1f7;
-      --text-secondary: #98a2b8;
-      --text-muted: #667085;
-      --accent: #7c5cff;
-      --accent-hover: #8f73ff;
-      --accent-soft: rgba(124, 92, 255, 0.16);
-      --accent-glow: rgba(124, 92, 255, 0.35);
+      --bg: #09090B;
+      --bg-elevated: #121215;
+      --surface: #18181C;
+      --surface-hover: #1E1E24;
+      --surface-active: #1D1A14;
+      --border: rgba(255, 255, 255, 0.06);
+      --border-strong: rgba(255, 255, 255, 0.12);
+      --text: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --accent: #F59E0B;
+      --accent-hover: #FBBF24;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-glow: rgba(245, 158, 11, 0.25);
+      --accent-text: #09090B;
       --success: #22c55e;
       --warning: #f59e0b;
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.14);
-      --fav: #ff5b84;
-      --fav-soft: rgba(255, 91, 132, 0.14);
+      --fav: #fb7185;
+      --fav-soft: rgba(251, 113, 133, 0.14);
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
@@ -48,10 +49,7 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
-      background:
-        radial-gradient(1200px 600px at 10% -10%, rgba(124, 92, 255, 0.16), transparent 60%),
-        radial-gradient(900px 500px at 95% 0%, rgba(34, 197, 94, 0.08), transparent 55%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
@@ -103,10 +101,11 @@
       width: 42px;
       height: 42px;
       border-radius: 12px;
-      background: linear-gradient(135deg, #7c5cff 0%, #5b8cff 100%);
+      background: var(--bg-elevated);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: var(--accent);
       display: grid;
       place-items: center;
-      box-shadow: 0 8px 24px var(--accent-glow);
       flex-shrink: 0;
     }
 
@@ -115,11 +114,6 @@
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.2;
-    }
-
-    .brand-text p {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
     }
 
     .tabs {
@@ -149,8 +143,9 @@
 
     .tab-btn.active {
       background: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 12px var(--accent-glow);
+      color: var(--accent-text);
+      font-weight: 600;
+      box-shadow: 0 2px 10px var(--accent-glow);
     }
 
     .badge {
@@ -158,13 +153,17 @@
       font-weight: 600;
       padding: 1px 7px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.12);
       color: inherit;
+    }
+
+    .tab-btn.active .badge {
+      background: rgba(9, 9, 11, 0.16);
     }
 
     /* Search & Filters */
     .controls {
-      background: rgba(18, 22, 31, 0.82);
+      background: rgba(18, 18, 21, 0.9);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
@@ -220,7 +219,7 @@
       padding: 0 32px 0 12px;
       appearance: none;
       -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 10px center;
       cursor: pointer;
@@ -258,7 +257,7 @@
       padding: 0 20px;
       border-radius: var(--radius-md);
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
       font-weight: 600;
       font-size: 0.92rem;
       display: inline-flex;
@@ -317,8 +316,8 @@
 
     .chip.active {
       background: var(--accent-soft);
-      border-color: rgba(124, 92, 255, 0.5);
-      color: #c4b5fd;
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #FCD34D;
     }
 
     /* Status & Alert Banner */
@@ -358,7 +357,7 @@
 
     .btn-subtle:hover:not(:disabled) {
       background: var(--surface-hover);
-      border-color: rgba(124, 92, 255, 0.5);
+      border-color: rgba(245, 158, 11, 0.45);
     }
 
     .btn-subtle:active:not(:disabled) {
@@ -368,96 +367,6 @@
     .btn-subtle:disabled {
       opacity: 0.4;
       cursor: not-allowed;
-    }
-
-    /* Similar Stations Row */
-    .similar-section {
-      display: none;
-      margin-bottom: 18px;
-      padding: 12px 14px;
-      background: rgba(18, 22, 31, 0.65);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-    }
-
-    .similar-section.visible {
-      display: block;
-    }
-
-    .similar-title {
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .similar-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 8px;
-    }
-
-    .similar-card {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-      text-align: left;
-      min-width: 0;
-    }
-
-    .similar-card:hover {
-      background: var(--surface-hover);
-      border-color: rgba(124, 92, 255, 0.45);
-    }
-
-    .similar-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: #c4b5fd;
-    }
-
-    .similar-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .similar-meta {
-      min-width: 0;
-    }
-
-    .similar-name {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .similar-sub {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .alert {
@@ -522,7 +431,7 @@
 
     .station-card.active {
       background: var(--surface-active);
-      border-color: rgba(124, 92, 255, 0.55);
+      border-color: rgba(245, 158, 11, 0.42);
       box-shadow: inset 3px 0 0 var(--accent);
     }
 
@@ -539,7 +448,7 @@
       flex-shrink: 0;
       font-weight: 700;
       font-size: 0.9rem;
-      color: #c4b5fd;
+      color: #FCD34D;
     }
 
     .station-avatar img {
@@ -552,7 +461,7 @@
     .station-avatar .play-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(11, 13, 18, 0.72);
+      background: rgba(9, 9, 11, 0.74);
       display: grid;
       place-items: center;
       opacity: 0;
@@ -579,7 +488,7 @@
     }
 
     .station-card.active .station-name {
-      color: #d8ccff;
+      color: #FDE68A;
     }
 
     .station-tags {
@@ -711,7 +620,7 @@
       right: 0;
       bottom: 0;
       height: var(--player-height);
-      background: rgba(14, 17, 25, 0.92);
+      background: rgba(12, 12, 15, 0.94);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-top: 1px solid var(--border-strong);
@@ -824,10 +733,10 @@
       height: 48px;
       border-radius: 50%;
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
       display: grid;
       place-items: center;
-      box-shadow: 0 6px 20px var(--accent-glow);
+      box-shadow: 0 4px 18px var(--accent-glow);
       transition: background 0.15s, transform 0.1s, opacity 0.15s;
     }
 
@@ -902,8 +811,8 @@
     }
 
     .cast-btn.connected:hover {
-      color: #fff;
-      background: rgba(124, 92, 255, 0.28);
+      color: #FDE68A;
+      background: rgba(245, 158, 11, 0.24);
     }
 
     /* Fullscreen Visualizer Overlay */
@@ -914,9 +823,8 @@
       display: flex;
       flex-direction: column;
       background:
-        radial-gradient(900px 600px at 50% 45%, rgba(124, 92, 255, 0.22), transparent 65%),
-        radial-gradient(700px 500px at 80% 80%, rgba(91, 140, 255, 0.14), transparent 60%),
-        #07090e;
+        radial-gradient(800px 520px at 50% 45%, rgba(245, 158, 11, 0.1), transparent 65%),
+        #09090B;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.22s ease;
@@ -954,7 +862,7 @@
       overflow: hidden;
       flex-shrink: 0;
       font-weight: 700;
-      color: #c4b5fd;
+      color: #FCD34D;
     }
 
     .viz-art img {
@@ -989,16 +897,16 @@
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(124, 92, 255, 0.2);
-      border: 1px solid rgba(124, 92, 255, 0.4);
-      color: #ddd6fe;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #FDE68A;
       white-space: nowrap;
     }
 
     .viz-pill.generative {
-      background: rgba(91, 140, 255, 0.16);
-      border-color: rgba(91, 140, 255, 0.4);
-      color: #bfdbfe;
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border-strong);
+      color: var(--text-secondary);
     }
 
     .viz-close {
@@ -1043,15 +951,15 @@
       height: 96px;
       border-radius: 50%;
       overflow: hidden;
-      background: rgba(18, 22, 31, 0.85);
-      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 18, 21, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.12);
       display: none;
       place-items: center;
       font-size: 1.5rem;
       font-weight: 700;
-      color: #ddd6fe;
+      color: #FDE68A;
       pointer-events: none;
-      box-shadow: 0 0 36px rgba(124, 92, 255, 0.35);
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.22);
     }
 
     .viz-center-art.visible {
@@ -1098,7 +1006,8 @@
 
     .viz-mode-btn.active {
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
+      font-weight: 600;
     }
 
     .viz-transport {
@@ -1233,17 +1142,16 @@
     <header class="header">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
             <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
-            <circle cx="12" cy="12" r="2" fill="white" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
             <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
             <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
           </svg>
         </div>
         <div class="brand-text">
           <h1>Onde</h1>
-          <p>Webradios du monde en direct via Radio Browser</p>
         </div>
       </div>
 
@@ -1362,7 +1270,7 @@
     <div class="results-header">
       <span id="resultsInfo">Chargement des stations…</span>
       <div class="results-actions">
-        <span id="resultsHint">Cliquez sur une station pour lancer l'écoute</span>
+        <span id="resultsHint"></span>
         <button type="button" class="btn-subtle" id="randomBtn" disabled title="Lancer une station aléatoire dans la sélection">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="16 3 21 3 21 8" />
@@ -1375,11 +1283,6 @@
         </button>
       </div>
     </div>
-
-    <section class="similar-section" id="similarSection" aria-label="Stations similaires">
-      <div class="similar-title">Similaires</div>
-      <div class="similar-grid" id="similarGrid"></div>
-    </section>
 
     <main id="resultsContainer" class="station-list" aria-live="polite"></main>
   </div>
@@ -1480,7 +1383,6 @@
       </div>
       <button type="button" class="viz-close" id="closeVizBtn" aria-label="Fermer le visualiseur">
         <span>Fermer</span>
-        <span style="opacity:0.6;font-size:0.76rem;">Esc</span>
       </button>
     </div>
 
@@ -1576,8 +1478,6 @@
       const resultsInfo = document.getElementById("resultsInfo");
       const resultsHint = document.getElementById("resultsHint");
       const randomBtn = document.getElementById("randomBtn");
-      const similarSection = document.getElementById("similarSection");
-      const similarGrid = document.getElementById("similarGrid");
       const resultsContainer = document.getElementById("resultsContainer");
 
       const audioCors = document.getElementById("audioCors");
@@ -1631,7 +1531,6 @@
       let loadTimeoutId = null;
       let debounceId = null;
       let activeAbortController = null;
-      let similarAbortController = null;
       let favorites = loadFavorites();
       let volumeState = loadVolume();
 
@@ -1806,6 +1705,58 @@
         const faviconUrl = station && typeof station.favicon === "string" ? station.favicon.trim() : "";
         return faviconUrl && isHttpsUrl(faviconUrl) ? faviconUrl : "";
       }
+
+      function updateMediaSessionMetadata(station) {
+        if (!("mediaSession" in navigator) || typeof MediaMetadata !== "function" || !station) return;
+        const logoUrl = getHttpsLogoUrl(station);
+        const fallbackIconUrl = new URL("./icon.svg", window.location.href).href;
+        const artwork = logoUrl
+          ? [{ src: logoUrl }]
+          : [{ src: fallbackIconUrl, sizes: "128x128", type: "image/svg+xml" }];
+
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: station.name || "Station sans nom",
+            artist: "",
+            album: "Onde",
+            artwork,
+          });
+        } catch {
+          // ignore unsupported MediaMetadata errors
+        }
+      }
+
+      function initMediaSessionHandlers() {
+        if (!("mediaSession" in navigator)) return;
+        const handlers = {
+          play: () => {
+            if (currentStation && (activeAudio.paused || (castConnected && remotePlayer && remotePlayer.isPaused))) {
+              togglePlayPause();
+            }
+          },
+          pause: () => {
+            if (currentStation && (!activeAudio.paused || (castConnected && remotePlayer && !remotePlayer.isPaused))) {
+              togglePlayPause();
+            }
+          },
+          stop: () => {
+            if (currentStation) {
+              clearLoadTimeout();
+              activeAudio.pause();
+              setPlayerState("paused", "Arrêté");
+            }
+          },
+        };
+        Object.entries(handlers).forEach(([action, handler]) => {
+          try {
+            navigator.mediaSession.setActionHandler(action, handler);
+          } catch {
+            // ignore unsupported actions
+          }
+        });
+      }
+
+      initMediaSessionHandlers();
 
       function getStreamUrl(station) {
         if (!station) return "";
@@ -1987,6 +1938,12 @@
           playerIndicator.innerHTML = "";
         }
 
+        if ("mediaSession" in navigator) {
+          if (isPlaying) navigator.mediaSession.playbackState = "playing";
+          else if (state === "paused" || state === "error") navigator.mediaSession.playbackState = "paused";
+          else if (state === "idle") navigator.mediaSession.playbackState = "none";
+        }
+
         updateVizBadge();
 
         // Update active card visual overlay
@@ -2165,9 +2122,7 @@
         createStationArt(station, playerArt);
         createStationArt(station, vizArt);
         createStationArt(station, vizCenterArt);
-
-        // Update discovery row
-        updateSimilarStations(station);
+        updateMediaSessionMetadata(station);
 
         // If connected to a Google Cast session, send the HTTPS stream directly to the receiver
         if (castConnected && castSession) {
@@ -2393,7 +2348,6 @@
           rawStations = Array.isArray(data) ? data : [];
           stations = processStations(rawStations);
           renderStations();
-          if (currentStation) updateSimilarStations(currentStation);
         } catch (err) {
           if (err && err.name === "AbortError") return;
           rawStations = [];
@@ -2410,7 +2364,7 @@
         }
       }
 
-      // Discovery: Random station + Similar row
+      // Discovery: Random station
       function playRandomStation() {
         const list = getCurrentList();
         if (list.length === 0) return;
@@ -2420,131 +2374,6 @@
         }
         const pick = pool[Math.floor(Math.random() * pool.length)];
         if (pick) playStation(pick);
-      }
-
-      function extractTags(station) {
-        return (station.tags || "")
-          .split(",")
-          .map((t) => t.trim().toLowerCase())
-          .filter(Boolean);
-      }
-
-      function computeSimilarLocal(station) {
-        const targetTags = new Set(extractTags(station));
-        const targetCountry = (station.countrycode || "").toUpperCase();
-        const targetName = normalizeName(station.name);
-        const pool = [...stations, ...favorites];
-        const seen = new Set([station.stationuuid]);
-        const scored = [];
-
-        for (const cand of pool) {
-          if (!cand || seen.has(cand.stationuuid)) continue;
-          if (normalizeName(cand.name) === targetName) continue;
-          const url = getStreamUrl(cand);
-          if (!url || !isStationHttps(cand)) continue;
-
-          seen.add(cand.stationuuid);
-          let score = 0;
-          const candTags = extractTags(cand);
-          for (const t of candTags) {
-            if (targetTags.has(t)) score += 3;
-          }
-          if (targetCountry && (cand.countrycode || "").toUpperCase() === targetCountry) {
-            score += 2;
-          }
-          if (score > 0) {
-            score += Math.min(0.9, (Number(cand.bitrate) || 0) / 1000);
-            scored.push({ station: cand, score });
-          }
-        }
-
-        scored.sort((a, b) => b.score - a.score);
-        return scored.slice(0, 4).map((x) => x.station);
-      }
-
-      function renderSimilarStations(list) {
-        if (!currentStation || list.length === 0) {
-          similarSection.classList.remove("visible");
-          similarGrid.innerHTML = "";
-          return;
-        }
-        const frag = document.createDocumentFragment();
-        list.forEach((station) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "similar-card";
-          btn.setAttribute("aria-label", `Écouter ${station.name}`);
-
-          const art = document.createElement("div");
-          art.className = "similar-avatar";
-          createStationArt(station, art);
-
-          const meta = document.createElement("div");
-          meta.className = "similar-meta";
-          const nameEl = document.createElement("div");
-          nameEl.className = "similar-name";
-          nameEl.textContent = station.name || "Station";
-          const subEl = document.createElement("div");
-          subEl.className = "similar-sub";
-          subEl.textContent = [station.countrycode || station.country, formatBitrate(station.bitrate)]
-            .filter(Boolean)
-            .join(" • ");
-          meta.append(nameEl, subEl);
-
-          btn.append(art, meta);
-          btn.addEventListener("click", () => playStation(station));
-          frag.appendChild(btn);
-        });
-        similarGrid.innerHTML = "";
-        similarGrid.appendChild(frag);
-        similarSection.classList.add("visible");
-      }
-
-      async function updateSimilarStations(station) {
-        if (similarAbortController) {
-          similarAbortController.abort();
-          similarAbortController = null;
-        }
-        const local = computeSimilarLocal(station);
-        renderSimilarStations(local);
-
-        if (local.length >= 3) return;
-        const firstTag = extractTags(station)[0];
-        const countrycode = (station.countrycode || "").toUpperCase();
-        if (!firstTag && !countrycode) return;
-
-        similarAbortController = new AbortController();
-        const params = new URLSearchParams({
-          limit: "20",
-          order: "votes",
-          reverse: "true",
-          hidebroken: "true",
-        });
-        if (firstTag) params.set("tag", firstTag);
-        else if (countrycode) params.set("countrycode", countrycode);
-
-        try {
-          const res = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
-            signal: similarAbortController.signal,
-            headers: { Accept: "application/json" },
-          });
-          if (!res.ok) return;
-          const extraRaw = await res.json();
-          if (!Array.isArray(extraRaw) || !currentStation || currentStation.stationuuid !== station.stationuuid) return;
-          const extraClean = processStations(extraRaw);
-          const merged = [...local];
-          const seen = new Set([station.stationuuid, ...merged.map((s) => s.stationuuid)]);
-          const targetName = normalizeName(station.name);
-          for (const s of extraClean) {
-            if (merged.length >= 4) break;
-            if (seen.has(s.stationuuid) || normalizeName(s.name) === targetName) continue;
-            seen.add(s.stationuuid);
-            merged.push(s);
-          }
-          renderSimilarStations(merged);
-        } catch {
-          // ignore silent background errors
-        }
       }
 
       // Render station list
@@ -2564,7 +2393,7 @@
             list.length > 0
               ? `${list.length} station${list.length > 1 ? "s" : ""} trouvée${list.length > 1 ? "s" : ""}`
               : "0 résultat";
-          resultsHint.textContent = list.length > 0 ? "Cliquez sur une station pour lancer l'écoute" : "";
+          resultsHint.textContent = "";
         }
 
         if (list.length === 0) {
@@ -2826,9 +2655,9 @@
         const baseY = h * 0.82;
 
         const grad = vizCtx.createLinearGradient(0, baseY - maxBarH, 0, baseY);
-        grad.addColorStop(0, "#38bdf8");
-        grad.addColorStop(0.45, "#7c5cff");
-        grad.addColorStop(1, "rgba(124, 92, 255, 0.35)");
+        grad.addColorStop(0, "#FDE68A");
+        grad.addColorStop(0.45, "#F59E0B");
+        grad.addColorStop(1, "rgba(217, 119, 6, 0.28)");
 
         vizCtx.fillStyle = grad;
         for (let i = 0; i < count; i++) {
@@ -2856,9 +2685,9 @@
         const midY = h * 0.5;
         const amp = h * 0.34;
         const grad = vizCtx.createLinearGradient(0, 0, w, 0);
-        grad.addColorStop(0, "#7c5cff");
-        grad.addColorStop(0.5, "#38bdf8");
-        grad.addColorStop(1, "#a78bfa");
+        grad.addColorStop(0, "#D97706");
+        grad.addColorStop(0.5, "#FBBF24");
+        grad.addColorStop(1, "#F59E0B");
 
         vizCtx.save();
         vizCtx.lineCap = "round";
@@ -2866,7 +2695,7 @@
 
         // Outer glow stroke
         vizCtx.strokeStyle = grad;
-        vizCtx.shadowColor = "rgba(124, 92, 255, 0.7)";
+        vizCtx.shadowColor = "rgba(245, 158, 11, 0.55)";
         vizCtx.shadowBlur = 18;
         vizCtx.lineWidth = 3.5;
 
@@ -2898,16 +2727,16 @@
 
         const glowR = baseR + 10 + bass * 22;
         const glow = vizCtx.createRadialGradient(cx, cy, baseR * 0.8, cx, cy, glowR + 40);
-        glow.addColorStop(0, "rgba(124, 92, 255, 0.42)");
-        glow.addColorStop(0.6, "rgba(56, 189, 248, 0.16)");
-        glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+        glow.addColorStop(0, "rgba(245, 158, 11, 0.3)");
+        glow.addColorStop(0.6, "rgba(217, 119, 6, 0.12)");
+        glow.addColorStop(1, "rgba(217, 119, 6, 0)");
         vizCtx.fillStyle = glow;
         vizCtx.beginPath();
         vizCtx.arc(cx, cy, glowR + 40, 0, Math.PI * 2);
         vizCtx.fill();
 
-        // Neon base circle
-        vizCtx.strokeStyle = "rgba(167, 139, 250, 0.7)";
+        // Base circle
+        vizCtx.strokeStyle = "rgba(245, 158, 11, 0.55)";
         vizCtx.lineWidth = 2;
         vizCtx.beginPath();
         vizCtx.arc(cx, cy, baseR + bass * 8, 0, Math.PI * 2);
@@ -2922,8 +2751,8 @@
           const r1 = baseR + 8 + bass * 8;
           const r2 = r1 + Math.max(4, val * maxExtra);
 
-          const hue = 250 - val * 55;
-          vizCtx.strokeStyle = `hsla(${hue}, 92%, ${64 + val * 14}%, 0.9)`;
+          const hue = 32 + val * 16;
+          vizCtx.strokeStyle = `hsla(${hue}, 94%, ${50 + val * 18}%, 0.9)`;
           vizCtx.lineWidth = Math.max(2.5, minDim * 0.006);
           vizCtx.beginPath();
           vizCtx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);

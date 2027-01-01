@@ -1,4 +1,4 @@
-const CACHE_NAME = "onde-shell-v5";
+const CACHE_NAME = "onde-shell-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
