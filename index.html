@@ -453,6 +453,7 @@
       cursor: not-allowed;
     }
 
+    .results-header[hidden],
     .btn-subtle[hidden],
     #resultsHint[hidden] {
       display: none;
@@ -1543,7 +1544,7 @@
       </button>
     </div>
 
-    <div class="results-header">
+    <div class="results-header" id="resultsHeader">
       <span id="resultsInfo">Chargement des stations…</span>
       <div class="results-actions">
         <span id="resultsHint"></span>
@@ -1752,6 +1753,7 @@
       const alertText = document.getElementById("alertText");
       const alertClose = document.getElementById("alertClose");
 
+      const resultsHeader = document.getElementById("resultsHeader");
       const resultsInfo = document.getElementById("resultsInfo");
       const resultsHint = document.getElementById("resultsHint");
       const randomBtn = document.getElementById("randomBtn");
@@ -3274,6 +3276,7 @@
       function renderStations() {
         const list = getCurrentList();
         const isFavorites = currentTab === "favorites";
+        resultsHeader.hidden = isFavorites;
         randomBtn.hidden = isFavorites;
         randomBtn.disabled = isFavorites || list.length === 0;
         vizRandomBtn.disabled = isFetchingRandom;
@@ -3281,12 +3284,9 @@
         vizNextBtn.disabled = list.length === 0;
 
         if (isFavorites) {
-          resultsInfo.textContent =
-            list.length > 0
-              ? `${list.length} station${list.length > 1 ? "s" : ""} en favori`
-              : "Aucun favori";
-          resultsHint.textContent = "Sauvegardés localement sur cet appareil";
-          resultsHint.hidden = false;
+          resultsInfo.textContent = "";
+          resultsHint.textContent = "";
+          resultsHint.hidden = true;
         } else {
           resultsInfo.textContent =
             list.length > 0
