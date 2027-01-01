@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>Onde — Lecteur de Webradio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-elevated: #12161f;
+      --surface: #171c28;
+      --surface-hover: #1e2434;
+      --surface-active: #20283d;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eef1f7;
+      --text-secondary: #98a2b8;
+      --text-muted: #667085;
+      --accent: #7c5cff;
+      --accent-hover: #8f73ff;
+      --accent-soft: rgba(124, 92, 255, 0.16);
+      --accent-glow: rgba(124, 92, 255, 0.35);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --fav: #ff5b84;
+      --fav-soft: rgba(255, 91, 132, 0.14);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --player-height: 92px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(124, 92, 255, 0.16), transparent 60%),
+        radial-gradient(900px 500px at 95% 0%, rgba(34, 197, 94, 0.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: calc(var(--player-height) + 32px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 24px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7c5cff 0%, #5b8cff 100%);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 24px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-text p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+    }
+
+    /* Search & Filters */
+    .controls {
+      background: rgba(18, 22, 31, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr auto;
+      gap: 10px;
+    }
+
+    .field {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .field-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      height: 44px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text);
+      font-size: 0.92rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .input {
+      padding: 0 36px 0 38px;
+    }
+
+    .input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .select {
+      padding: 0 32px 0 12px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      cursor: pointer;
+    }
+
+    .input:hover,
+    .select:hover {
+      border-color: var(--border-strong);
+      background-color: var(--surface-hover);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: none;
+      place-items: center;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .clear-btn.visible {
+      display: grid;
+    }
+
+    .clear-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chips-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-right: 4px;
+      font-weight: 500;
+    }
+
+    .chip {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: rgba(124, 92, 255, 0.5);
+      color: #c4b5fd;
+    }
+
+    /* Status & Alert Banner */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      min-height: 24px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    .alert.visible {
+      display: flex;
+    }
+
+    .alert-content {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .alert-close {
+      color: #fca5a5;
+      padding: 4px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+    }
+
+    .alert-close:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    /* Station List */
+    .station-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .station-card {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1.8fr) minmax(110px, 0.8fr) 92px 42px;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: background 0.16s, border-color 0.16s, transform 0.12s;
+      cursor: pointer;
+    }
+
+    .station-card:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .station-card.active {
+      background: var(--surface-active);
+      border-color: rgba(124, 92, 255, 0.55);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .station-avatar {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #c4b5fd;
+    }
+
+    .station-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .station-avatar .play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 13, 18, 0.72);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+      color: #fff;
+    }
+
+    .station-card:hover .play-overlay,
+    .station-card.active .play-overlay {
+      opacity: 1;
+    }
+
+    .station-main {
+      min-width: 0;
+    }
+
+    .station-name {
+      font-weight: 600;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .station-card.active .station-name {
+      color: #d8ccff;
+    }
+
+    .station-tags {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .station-country {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .station-bitrate {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fav-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+    }
+
+    .fav-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--fav);
+    }
+
+    .fav-btn.is-fav {
+      color: var(--fav);
+      background: var(--fav-soft);
+    }
+
+    .fav-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Empty & Loading States */
+    .state-box {
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .state-box h3 {
+      color: var(--text);
+      font-size: 1.05rem;
+      margin: 12px 0 6px;
+    }
+
+    .state-box p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid rgba(255, 255, 255, 0.16);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Equalizer indicator */
+    .eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 16px;
+    }
+
+    .eq span {
+      width: 3px;
+      height: 5px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: height 0.2s;
+    }
+
+    .eq.playing span:nth-child(1) {
+      animation: eq 0.9s ease-in-out infinite;
+    }
+    .eq.playing span:nth-child(2) {
+      animation: eq 0.75s ease-in-out 0.15s infinite;
+    }
+    .eq.playing span:nth-child(3) {
+      animation: eq 1.05s ease-in-out 0.3s infinite;
+    }
+
+    @keyframes eq {
+      0%, 100% { height: 4px; }
+      50% { height: 15px; }
+    }
+
+    /* Fixed Bottom Player */
+    .player-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--player-height);
+      background: rgba(14, 17, 25, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-strong);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+    }
+
+    .player-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) auto minmax(180px, 0.9fr);
+      align-items: center;
+      gap: 20px;
+    }
+
+    .now-playing {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .player-art {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      color: var(--text-muted);
+    }
+
+    .player-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .player-meta {
+      min-width: 0;
+    }
+
+    .player-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .player-bar[data-state="playing"] .status-dot {
+      background: var(--success);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    .player-bar[data-state="loading"] .status-dot {
+      background: var(--warning);
+      animation: pulse 0.9s ease-in-out infinite;
+    }
+
+    .player-bar[data-state="error"] .status-dot {
+      background: var(--danger);
+    }
+
+    .player-bar[data-state="error"] .player-status {
+      color: #fca5a5;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .play-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px var(--accent-glow);
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+
+    .play-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: scale(1.04);
+    }
+
+    .play-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .play-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .player-indicator {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      color: var(--accent-hover);
+    }
+
+    .player-indicator .spinner {
+      width: 18px;
+      height: 18px;
+      border-width: 2px;
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      transition: background 0.15s, color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .icon-btn.muted {
+      color: var(--danger);
+    }
+
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 110px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .volume-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    .volume-value {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      width: 34px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Responsive */
+    @media (max-width: 820px) {
+      .search-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .search-row .field-search {
+        grid-column: 1 / -1;
+      }
+
+      .search-row .btn-primary {
+        grid-column: 1 / -1;
+      }
+
+      .station-card {
+        grid-template-columns: 44px minmax(0, 1fr) auto 40px;
+        gap: 10px;
+      }
+
+      .station-country {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --player-height: 112px;
+      }
+
+      .app {
+        padding: 18px 14px 20px;
+      }
+
+      .player-inner {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        gap: 8px 12px;
+      }
+
+      .now-playing {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      .player-controls {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      .volume-control {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-content: space-between;
+      }
+
+      .volume-slider {
+        flex: 1;
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+            <circle cx="12" cy="12" r="2" fill="white" />
+            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+            <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Onde</h1>
+          <p>Webradios du monde en direct via Radio Browser</p>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="Navigation">
+        <button class="tab-btn active" id="tabExplore" type="button">
+          Explorer
+        </button>
+        <button class="tab-btn" id="tabFavorites" type="button">
+          Favoris <span class="badge" id="favCount">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <section class="controls" id="controlsPanel" aria-label="Recherche et filtres">
+      <form class="search-row" id="searchForm">
+        <div class="field field-search">
+          <span class="field-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </span>
+          <input
+            type="text"
+            class="input"
+            id="searchInput"
+            placeholder="Rechercher une station (ex : FIP, Nova, KEXP, LoFi…)"
+            autocomplete="off"
+          />
+          <button type="button" class="clear-btn" id="clearSearch" aria-label="Effacer la recherche">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <select class="select" id="countrySelect" aria-label="Filtrer par pays">
+          <option value="">Tous les pays</option>
+          <option value="FR" selected>France</option>
+          <option value="US">États-Unis (USA)</option>
+          <option value="JP">Japon</option>
+          <option value="PL">Pologne</option>
+          <option value="GB">Royaume-Uni</option>
+          <option value="DE">Allemagne</option>
+          <option value="BE">Belgique</option>
+          <option value="CH">Suisse</option>
+          <option value="CA">Canada</option>
+          <option value="ES">Espagne</option>
+          <option value="IT">Italie</option>
+          <option value="NL">Pays-Bas</option>
+          <option value="PT">Portugal</option>
+          <option value="BR">Brésil</option>
+          <option value="SE">Suède</option>
+          <option value="NO">Norvège</option>
+          <option value="AU">Australie</option>
+          <option value="KR">Corée du Sud</option>
+        </select>
+
+        <select class="select" id="tagSelect" aria-label="Filtrer par genre ou tag">
+          <option value="">Tous les genres</option>
+          <option value="hip-hop">Hip-hop</option>
+          <option value="jazz">Jazz</option>
+          <option value="lofi">Lofi</option>
+          <option value="rock">Rock</option>
+          <option value="electronic">Electro</option>
+          <option value="news">Info</option>
+          <option value="pop">Pop</option>
+          <option value="classical">Classique</option>
+          <option value="ambient">Ambient</option>
+          <option value="soul">Soul</option>
+          <option value="funk">Funk</option>
+          <option value="reggae">Reggae</option>
+          <option value="techno">Techno</option>
+          <option value="metal">Metal</option>
+          <option value="chillout">Chillout</option>
+        </select>
+
+        <button type="submit" class="btn-primary" id="searchBtn">
+          Rechercher
+        </button>
+      </form>
+
+      <div class="chips" role="group" aria-label="Genres rapides">
+        <span class="chips-label">Genres :</span>
+        <button type="button" class="chip active" data-tag="">Tous</button>
+        <button type="button" class="chip" data-tag="hip-hop">Hip-hop</button>
+        <button type="button" class="chip" data-tag="jazz">Jazz</button>
+        <button type="button" class="chip" data-tag="lofi">Lofi</button>
+        <button type="button" class="chip" data-tag="rock">Rock</button>
+        <button type="button" class="chip" data-tag="electronic">Electro</button>
+        <button type="button" class="chip" data-tag="news">Info</button>
+        <button type="button" class="chip" data-tag="pop">Pop</button>
+        <button type="button" class="chip" data-tag="classical">Classique</button>
+        <button type="button" class="chip" data-tag="ambient">Ambient</button>
+      </div>
+    </section>
+
+    <div class="alert" id="alertBanner" role="alert">
+      <div class="alert-content">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span id="alertText"></span>
+      </div>
+      <button type="button" class="alert-close" id="alertClose" aria-label="Fermer le message">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="results-header">
+      <span id="resultsInfo">Chargement des stations…</span>
+      <span id="resultsHint">Cliquez sur une station pour lancer l'écoute</span>
+    </div>
+
+    <main id="resultsContainer" class="station-list" aria-live="polite"></main>
+  </div>
+
+  <!-- Lecteur fixe en bas -->
+  <footer class="player-bar" id="playerBar" data-state="idle">
+    <div class="player-inner">
+      <div class="now-playing">
+        <div class="player-art" id="playerArt" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+            <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
+          </svg>
+        </div>
+        <div class="player-meta">
+          <div class="player-title" id="playerTitle">Aucune station sélectionnée</div>
+          <div class="player-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="playerStatusText">En attente</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-controls">
+        <div class="player-indicator" id="playerIndicator" aria-hidden="true"></div>
+        <button type="button" class="play-btn" id="playPauseBtn" disabled aria-label="Lecture / Pause">
+          <svg id="playIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" />
+          </svg>
+          <svg id="pauseIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+            <rect x="6" y="5" width="4.5" height="14" rx="1.2" />
+            <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="volume-control">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Muet" title="Muet">
+          <svg id="volHighIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="volMuteIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+        <input
+          type="range"
+          class="volume-slider"
+          id="volumeSlider"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.8"
+          aria-label="Volume"
+        />
+        <span class="volume-value" id="volumeValue">80%</span>
+      </div>
+    </div>
+  </footer>
+
+  <audio id="audioPlayer" preload="none"></audio>
+
+  <script>
+    (() => {
+      const API_BASE = "https://de1.api.radio-browser.info/json";
+      const STORAGE_FAVS = "onde_webradio_favorites_v1";
+      const STORAGE_VOL = "onde_webradio_volume_v1";
+      const LOAD_TIMEOUT_MS = 15000;
+
+      // DOM elements
+      const tabExplore = document.getElementById("tabExplore");
+      const tabFavorites = document.getElementById("tabFavorites");
+      const favCountEl = document.getElementById("favCount");
+      const controlsPanel = document.getElementById("controlsPanel");
+      const searchForm = document.getElementById("searchForm");
+      const searchInput = document.getElementById("searchInput");
+      const clearSearch = document.getElementById("clearSearch");
+      const countrySelect = document.getElementById("countrySelect");
+      const tagSelect = document.getElementById("tagSelect");
+      const chips = Array.from(document.querySelectorAll(".chip"));
+
+      const alertBanner = document.getElementById("alertBanner");
+      const alertText = document.getElementById("alertText");
+      const alertClose = document.getElementById("alertClose");
+
+      const resultsInfo = document.getElementById("resultsInfo");
+      const resultsHint = document.getElementById("resultsHint");
+      const resultsContainer = document.getElementById("resultsContainer");
+
+      const audio = document.getElementById("audioPlayer");
+      const playerBar = document.getElementById("playerBar");
+      const playerArt = document.getElementById("playerArt");
+      const playerTitle = document.getElementById("playerTitle");
+      const playerStatusText = document.getElementById("playerStatusText");
+      const playerIndicator = document.getElementById("playerIndicator");
+      const playPauseBtn = document.getElementById("playPauseBtn");
+      const playIcon = document.getElementById("playIcon");
+      const pauseIcon = document.getElementById("pauseIcon");
+      const muteBtn = document.getElementById("muteBtn");
+      const volHighIcon = document.getElementById("volHighIcon");
+      const volMuteIcon = document.getElementById("volMuteIcon");
+      const volumeSlider = document.getElementById("volumeSlider");
+      const volumeValue = document.getElementById("volumeValue");
+
+      // State
+      let currentTab = "explore";
+      let stations = [];
+      let currentStation = null;
+      let loadTimeoutId = null;
+      let debounceId = null;
+      let activeAbortController = null;
+      let favorites = loadFavorites();
+
+      // Init volume
+      const savedVol = loadVolume();
+      audio.volume = savedVol.volume;
+      audio.muted = savedVol.muted;
+      volumeSlider.value = String(savedVol.volume);
+      updateVolumeUI();
+      updateFavCount();
+
+      // Storage helpers
+      function loadFavorites() {
+        try {
+          const raw = localStorage.getItem(STORAGE_FAVS);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveFavorites() {
+        try {
+          localStorage.setItem(STORAGE_FAVS, JSON.stringify(favorites));
+        } catch {
+          showAlert("Impossible d'enregistrer les favoris dans le navigateur.");
+        }
+        updateFavCount();
+      }
+
+      function loadVolume() {
+        try {
+          const raw = localStorage.getItem(STORAGE_VOL);
+          if (!raw) return { volume: 0.8, muted: false };
+          const parsed = JSON.parse(raw);
+          return {
+            volume: typeof parsed.volume === "number" ? Math.min(1, Math.max(0, parsed.volume)) : 0.8,
+            muted: Boolean(parsed.muted),
+          };
+        } catch {
+          return { volume: 0.8, muted: false };
+        }
+      }
+
+      function saveVolume() {
+        try {
+          localStorage.setItem(STORAGE_VOL, JSON.stringify({
+            volume: audio.volume,
+            muted: audio.muted,
+          }));
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      function isFavorite(uuid) {
+        return favorites.some((s) => s.stationuuid === uuid);
+      }
+
+      function toggleFavorite(station) {
+        if (isFavorite(station.stationuuid)) {
+          favorites = favorites.filter((s) => s.stationuuid !== station.stationuuid);
+        } else {
+          favorites.unshift({
+            stationuuid: station.stationuuid,
+            name: station.name,
+            country: station.country,
+            countrycode: station.countrycode,
+            bitrate: station.bitrate,
+            tags: station.tags,
+            favicon: station.favicon,
+            url: station.url,
+            url_resolved: station.url_resolved,
+          });
+        }
+        saveFavorites();
+        renderStations();
+      }
+
+      function updateFavCount() {
+        favCountEl.textContent = String(favorites.length);
+      }
+
+      // UI helpers
+      function showAlert(message) {
+        alertText.textContent = message;
+        alertBanner.classList.add("visible");
+      }
+
+      function hideAlert() {
+        alertBanner.classList.remove("visible");
+      }
+
+      function getInitials(name) {
+        const cleaned = (name || "?").trim();
+        const parts = cleaned.split(/\s+/).filter(Boolean);
+        if (parts.length >= 2) {
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return cleaned.slice(0, 2).toUpperCase();
+      }
+
+      function formatBitrate(bitrate) {
+        const n = Number(bitrate);
+        return n > 0 ? `${n} kbps` : "Auto";
+      }
+
+      function formatTags(tags) {
+        if (!tags) return "Webradio";
+        return tags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 3)
+          .join(" • ") || "Webradio";
+      }
+
+      function createStationArt(station, targetEl, fallbackSvg) {
+        targetEl.innerHTML = "";
+        if (station && station.favicon && /^https?:\/\//i.test(station.favicon)) {
+          const img = document.createElement("img");
+          img.src = station.favicon;
+          img.alt = "";
+          img.loading = "lazy";
+          img.referrerPolicy = "no-referrer";
+          img.addEventListener("error", () => {
+            targetEl.innerHTML = fallbackSvg || getInitials(station.name);
+          });
+          targetEl.appendChild(img);
+        } else {
+          targetEl.innerHTML = fallbackSvg || (station ? getInitials(station.name) : "");
+        }
+      }
+
+      function setPlayerState(state, statusMessage) {
+        playerBar.dataset.state = state;
+        playerStatusText.textContent = statusMessage;
+
+        const isPlaying = state === "playing";
+        const isLoading = state === "loading";
+
+        playIcon.style.display = isPlaying || isLoading ? "none" : "block";
+        pauseIcon.style.display = isPlaying || isLoading ? "block" : "none";
+
+        if (isLoading) {
+          playerIndicator.innerHTML = '<span class="spinner"></span>';
+        } else if (isPlaying) {
+          playerIndicator.innerHTML = '<span class="eq playing"><span></span><span></span><span></span></span>';
+        } else {
+          playerIndicator.innerHTML = "";
+        }
+
+        // Update active card visual overlay
+        document.querySelectorAll(".station-card").forEach((card) => {
+          const active = currentStation && card.dataset.uuid === currentStation.stationuuid;
+          card.classList.toggle("active", Boolean(active));
+          const overlay = card.querySelector(".play-overlay");
+          if (overlay) {
+            if (active && isPlaying) {
+              overlay.innerHTML = '<span class="eq playing"><span></span><span></span><span></span></span>';
+            } else if (active && isLoading) {
+              overlay.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;"></span>';
+            } else {
+              overlay.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>';
+            }
+          }
+        });
+      }
+
+      function clearLoadTimeout() {
+        if (loadTimeoutId !== null) {
+          clearTimeout(loadTimeoutId);
+          loadTimeoutId = null;
+        }
+      }
+
+      function updateVolumeUI() {
+        const effective = audio.muted ? 0 : audio.volume;
+        volumeValue.textContent = `${Math.round(effective * 100)}%`;
+        const isMuted = audio.muted || audio.volume === 0;
+        volHighIcon.style.display = isMuted ? "none" : "block";
+        volMuteIcon.style.display = isMuted ? "block" : "none";
+        muteBtn.classList.toggle("muted", isMuted);
+      }
+
+      // Playback
+      function playStation(station) {
+        hideAlert();
+        clearLoadTimeout();
+
+        const streamUrl = (station.url_resolved || station.url || "").trim();
+        if (!streamUrl) {
+          currentStation = station;
+          playerTitle.textContent = station.name || "Station sans nom";
+          setPlayerState("error", "Aucun flux audio disponible pour cette station.");
+          showAlert(`La station « ${station.name} » ne possède pas d'URL de flux valide.`);
+          return;
+        }
+
+        currentStation = station;
+        playPauseBtn.disabled = false;
+        playerTitle.textContent = station.name || "Station sans nom";
+        createStationArt(station, playerArt);
+
+        setPlayerState("loading", "Connexion au flux en cours…");
+
+        try {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+          audio.src = streamUrl;
+        } catch {
+          handleStreamError("URL de flux invalide ou bloquée par le navigateur.");
+          return;
+        }
+
+        loadTimeoutId = setTimeout(() => {
+          if (playerBar.dataset.state === "loading") {
+            handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
+          }
+        }, LOAD_TIMEOUT_MS);
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((err) => {
+            if (!currentStation || currentStation.stationuuid !== station.stationuuid) return;
+            if (err && err.name === "AbortError") return;
+            if (err && err.name === "NotAllowedError") {
+              clearLoadTimeout();
+              setPlayerState("paused", "Lecture bloquée — cliquez sur Play");
+              showAlert("Le navigateur a bloqué la lecture automatique. Cliquez sur le bouton Play.");
+              return;
+            }
+            handleStreamError("Impossible de lire ce flux (hors ligne, format non supporté ou bloqué).");
+          });
+        }
+      }
+
+      function togglePlayPause() {
+        if (!currentStation) return;
+        if (audio.paused) {
+          hideAlert();
+          if (!audio.src) {
+            playStation(currentStation);
+            return;
+          }
+          setPlayerState("loading", "Reprise de la lecture…");
+          clearLoadTimeout();
+          loadTimeoutId = setTimeout(() => {
+            if (playerBar.dataset.state === "loading") {
+              handleStreamError("Le flux ne répond pas (délai dépassé).");
+            }
+          }, LOAD_TIMEOUT_MS);
+          audio.play().catch((err) => {
+            if (err && err.name === "AbortError") return;
+            handleStreamError("Impossible de reprendre ce flux. Essayez une autre station.");
+          });
+        } else {
+          clearLoadTimeout();
+          audio.pause();
+          setPlayerState("paused", `En pause — ${currentStation.country || "En direct"}`);
+        }
+      }
+
+      function handleStreamError(message) {
+        clearLoadTimeout();
+        audio.pause();
+        const stationLabel = currentStation ? `« ${currentStation.name} »` : "cette station";
+        setPlayerState("error", "Flux indisponible");
+        showAlert(`Erreur avec ${stationLabel} : ${message}`);
+      }
+
+      // Audio events
+      audio.addEventListener("loadstart", () => {
+        if (currentStation && !audio.paused) {
+          setPlayerState("loading", "Chargement du flux…");
+        }
+      });
+
+      audio.addEventListener("waiting", () => {
+        if (currentStation && !audio.paused) {
+          setPlayerState("loading", "Mise en mémoire tampon…");
+        }
+      });
+
+      audio.addEventListener("playing", () => {
+        clearLoadTimeout();
+        if (currentStation) {
+          const details = [currentStation.country, formatBitrate(currentStation.bitrate)]
+            .filter(Boolean)
+            .join(" • ");
+          setPlayerState("playing", details ? `En direct — ${details}` : "En direct");
+        }
+      });
+
+      audio.addEventListener("pause", () => {
+        if (currentStation && playerBar.dataset.state !== "error" && playerBar.dataset.state !== "loading") {
+          setPlayerState("paused", "En pause");
+        }
+      });
+
+      audio.addEventListener("stalled", () => {
+        if (currentStation && !audio.paused && playerBar.dataset.state === "playing") {
+          setPlayerState("loading", "Connexion lente, reconnexion…");
+        }
+      });
+
+      audio.addEventListener("error", () => {
+        if (!currentStation || !audio.getAttribute("src")) return;
+        handleStreamError("Le flux audio ne répond pas ou son format n'est pas compatible.");
+      });
+
+      // Fetch stations
+      async function fetchStations() {
+        if (activeAbortController) {
+          activeAbortController.abort();
+        }
+        activeAbortController = new AbortController();
+
+        const name = searchInput.value.trim();
+        const countrycode = countrySelect.value;
+        const tag = tagSelect.value;
+
+        const params = new URLSearchParams({
+          limit: "50",
+          order: "votes",
+          reverse: "true",
+          hidebroken: "true",
+        });
+
+        if (name) params.set("name", name);
+        if (countrycode) params.set("countrycode", countrycode);
+        if (tag) params.set("tag", tag);
+
+        resultsInfo.textContent = "Recherche des stations en cours…";
+        resultsHint.textContent = "";
+        resultsContainer.innerHTML = `
+          <div class="state-box">
+            <span class="spinner"></span>
+            <h3>Chargement…</h3>
+            <p>Récupération des stations depuis Radio Browser.</p>
+          </div>
+        `;
+
+        try {
+          const response = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
+            signal: activeAbortController.signal,
+            headers: { Accept: "application/json" },
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const data = await response.json();
+          stations = Array.isArray(data) ? data : [];
+          renderStations();
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          stations = [];
+          resultsInfo.textContent = "Erreur de chargement";
+          resultsContainer.innerHTML = `
+            <div class="state-box">
+              <h3>Impossible de contacter l'API</h3>
+              <p>Vérifiez votre connexion Internet ou réessayez dans quelques instants. Vous pouvez toujours écouter vos favoris.</p>
+            </div>
+          `;
+          showAlert("Impossible de récupérer les stations depuis radio-browser.info.");
+        }
+      }
+
+      // Render station list
+      function renderStations() {
+        const list = currentTab === "favorites" ? favorites : stations;
+
+        if (currentTab === "favorites") {
+          resultsInfo.textContent =
+            favorites.length > 0
+              ? `${favorites.length} station${favorites.length > 1 ? "s" : ""} en favori`
+              : "Aucun favori";
+          resultsHint.textContent = "Sauvegardés localement sur cet appareil";
+        } else {
+          resultsInfo.textContent =
+            stations.length > 0
+              ? `${stations.length} station${stations.length > 1 ? "s" : ""} trouvée${stations.length > 1 ? "s" : ""}`
+              : "0 résultat";
+          resultsHint.textContent = stations.length > 0 ? "Cliquez sur une station pour lancer l'écoute" : "";
+        }
+
+        if (list.length === 0) {
+          resultsContainer.innerHTML = currentTab === "favorites"
+            ? `
+              <div class="state-box">
+                <h3>Aucun favori pour l'instant</h3>
+                <p>Cliquez sur le cœur à côté d'une station dans l'onglet Explorer pour la retrouver ici à tout moment.</p>
+              </div>
+            `
+            : `
+              <div class="state-box">
+                <h3>Aucune station trouvée</h3>
+                <p>Essayez un autre mot-clé, changez de pays ou sélectionnez un autre genre.</p>
+              </div>
+            `;
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        const isPlaying = playerBar.dataset.state === "playing";
+        const isLoading = playerBar.dataset.state === "loading";
+
+        list.forEach((station) => {
+          const card = document.createElement("article");
+          const active = currentStation && currentStation.stationuuid === station.stationuuid;
+          card.className = `station-card${active ? " active" : ""}`;
+          card.dataset.uuid = station.stationuuid;
+          card.tabIndex = 0;
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", `Écouter ${station.name}`);
+
+          // Avatar
+          const avatar = document.createElement("div");
+          avatar.className = "station-avatar";
+          createStationArt(station, avatar);
+
+          const overlay = document.createElement("div");
+          overlay.className = "play-overlay";
+          if (active && isPlaying) {
+            overlay.innerHTML = '<span class="eq playing"><span></span><span></span><span></span></span>';
+          } else if (active && isLoading) {
+            overlay.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;"></span>';
+          } else {
+            overlay.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>';
+          }
+          avatar.appendChild(overlay);
+
+          // Name & tags
+          const main = document.createElement("div");
+          main.className = "station-main";
+          const nameEl = document.createElement("div");
+          nameEl.className = "station-name";
+          nameEl.textContent = station.name || "Station sans nom";
+          const tagsEl = document.createElement("div");
+          tagsEl.className = "station-tags";
+          tagsEl.textContent = formatTags(station.tags);
+          main.append(nameEl, tagsEl);
+
+          // Country
+          const countryEl = document.createElement("div");
+          countryEl.className = "station-country";
+          countryEl.textContent = station.country || station.countrycode || "International";
+
+          // Bitrate
+          const bitrateEl = document.createElement("div");
+          bitrateEl.className = "station-bitrate";
+          bitrateEl.textContent = formatBitrate(station.bitrate);
+
+          // Favorite button
+          const favBtn = document.createElement("button");
+          favBtn.type = "button";
+          const fav = isFavorite(station.stationuuid);
+          favBtn.className = `fav-btn${fav ? " is-fav" : ""}`;
+          favBtn.setAttribute("aria-label", fav ? `Retirer ${station.name} des favoris` : `Ajouter ${station.name} aux favoris`);
+          favBtn.title = fav ? "Retirer des favoris" : "Ajouter aux favoris";
+          favBtn.innerHTML = fav
+            ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z"/></svg>'
+            : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 2.9 1.5-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.6C19.2 16.4 12 21 12 21z"/></svg>';
+
+          favBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleFavorite(station);
+          });
+
+          card.addEventListener("click", () => {
+            if (currentStation && currentStation.stationuuid === station.stationuuid) {
+              togglePlayPause();
+            } else {
+              playStation(station);
+            }
+          });
+
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              card.click();
+            }
+          });
+
+          card.append(avatar, main, countryEl, bitrateEl, favBtn);
+          fragment.appendChild(card);
+        });
+
+        resultsContainer.innerHTML = "";
+        resultsContainer.appendChild(fragment);
+      }
+
+      // Sync tag chips with select
+      function syncChips(tag) {
+        chips.forEach((chip) => {
+          chip.classList.toggle("active", chip.dataset.tag === tag);
+        });
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        tabExplore.classList.toggle("active", tab === "explore");
+        tabFavorites.classList.toggle("active", tab === "favorites");
+        controlsPanel.style.display = tab === "explore" ? "flex" : "none";
+        renderStations();
+      }
+
+      // Events
+      tabExplore.addEventListener("click", () => switchTab("explore"));
+      tabFavorites.addEventListener("click", () => switchTab("favorites"));
+
+      searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        clearTimeout(debounceId);
+        fetchStations();
+      });
+
+      searchInput.addEventListener("input", () => {
+        clearSearch.classList.toggle("visible", searchInput.value.length > 0);
+        clearTimeout(debounceId);
+        debounceId = setTimeout(fetchStations, 380);
+      });
+
+      clearSearch.addEventListener("click", () => {
+        searchInput.value = "";
+        clearSearch.classList.remove("visible");
+        searchInput.focus();
+        fetchStations();
+      });
+
+      countrySelect.addEventListener("change", fetchStations);
+
+      tagSelect.addEventListener("change", () => {
+        syncChips(tagSelect.value);
+        fetchStations();
+      });
+
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const tag = chip.dataset.tag;
+          tagSelect.value = tag;
+          syncChips(tag);
+          fetchStations();
+        });
+      });
+
+      playPauseBtn.addEventListener("click", togglePlayPause);
+
+      muteBtn.addEventListener("click", () => {
+        audio.muted = !audio.muted;
+        updateVolumeUI();
+        saveVolume();
+      });
+
+      volumeSlider.addEventListener("input", () => {
+        const value = parseFloat(volumeSlider.value);
+        audio.volume = value;
+        if (value > 0 && audio.muted) {
+          audio.muted = false;
+        }
+        updateVolumeUI();
+        saveVolume();
+      });
+
+      alertClose.addEventListener("click", hideAlert);
+
+      // Raccourci clavier : Espace pour Play / Pause
+      document.addEventListener("keydown", (e) => {
+        if (e.code !== "Space") return;
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+        if (!currentStation) return;
+        e.preventDefault();
+        togglePlayPause();
+      });
+
+      // Initial load
+      fetchStations();
+
+      // Service worker (PWA)
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch((err) => {
+            console.warn("Échec de l'enregistrement du service worker :", err);
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
