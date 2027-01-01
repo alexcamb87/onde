@@ -412,13 +412,6 @@
       box-shadow: 0 0 10px var(--accent-glow);
     }
 
-    .chip:disabled,
-    .chip.is-disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
-
     /* Status & Alert Banner */
     .results-header {
       display: flex;
@@ -1277,23 +1270,29 @@
       font-size: 0.72rem;
       font-weight: 800;
       letter-spacing: 0.04em;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-elevated);
-      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
       transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
     }
 
     .viz-transport .viz-hq-btn:hover:not(:disabled) {
-      border-color: rgba(245, 158, 11, 0.5);
-      color: var(--text);
+      border-color: var(--border-strong);
+      color: var(--text-secondary);
       background: var(--surface-hover);
     }
 
     .viz-transport .viz-hq-btn.active {
-      background: rgba(245, 158, 11, 0.18);
+      background: var(--accent);
       border-color: var(--accent);
-      color: var(--accent-on-soft-strong);
+      color: var(--accent-text);
       box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .viz-transport .viz-hq-btn.active:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--accent-text);
     }
 
     /* Bottom sheet d'historique d'écoute */
@@ -2032,9 +2031,6 @@
       let hqOnly = false;
       let rawStations = [];
       let stations = [];
-      let countryAllStations = [];
-      let countryAllStationsCode = null;
-      let countryStationsAbortController = null;
       let currentStation = null;
       let currentStreamUrl = "";
       let isFetchingRandom = false;
@@ -2736,27 +2732,6 @@
         return (Number(station && station.bitrate) || 0) >= HQ_MIN_BITRATE;
       }
 
-      const GENRE_TAG_ALIASES = {
-        "hip-hop": ["hip-hop", "hiphop", "hip hop", "rap"],
-        "jazz": ["jazz"],
-        "lofi": ["lofi", "lo-fi", "lo fi"],
-        "rock": ["rock"],
-        "electronic": ["electronic", "electro", "edm", "techno", "house"],
-        "news": ["news", "info", "actualit", "talk"],
-        "pop": ["pop"],
-        "classical": ["classical", "classic", "orchestra", "symphony"],
-        "ambient": ["ambient"],
-      };
-
-      function stationMatchesTag(station, tag) {
-        if (!tag) return true;
-        const normalizedTag = tag.trim().toLowerCase();
-        const hay = `${station && station.tags ? station.tags : ""}`.toLowerCase();
-        if (!hay) return false;
-        const aliases = GENRE_TAG_ALIASES[normalizedTag] || [normalizedTag];
-        return aliases.some((alias) => hay.includes(alias));
-      }
-
       function syncHqUI() {
         if (hqChip) {
           hqChip.classList.toggle("active", hqOnly);
@@ -2768,76 +2743,6 @@
         }
       }
 
-      async function ensureCountryStationsForHq() {
-        const countrycode = countrySelect.value.trim();
-        if (countryAllStationsCode === countrycode && countryAllStations.length > 0) return;
-
-        if (countryStationsAbortController) {
-          countryStationsAbortController.abort();
-        }
-        countryStationsAbortController = new AbortController();
-
-        const params = new URLSearchParams({
-          limit: "400",
-          order: "votes",
-          reverse: "true",
-          hidebroken: "true",
-        });
-        if (countrycode) params.set("countrycode", countrycode);
-
-        try {
-          const response = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
-            signal: countryStationsAbortController.signal,
-            headers: { Accept: "application/json" },
-          });
-          if (!response.ok) return;
-          const data = await response.json();
-          if (countrySelect.value.trim() !== countrycode) return;
-          countryAllStations = processStations(Array.isArray(data) ? data : []);
-          countryAllStationsCode = countrycode;
-          updateGenreChipsAvailability();
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      }
-
-      function updateGenreChipsAvailability() {
-        const countrycode = countrySelect.value.trim();
-        const hasCountryList =
-          countryAllStationsCode === countrycode && countryAllStations.length > 0;
-        const isGlobalSearch = searchInput.value.trim().length > 0;
-
-        if (!hqOnly || isGlobalSearch) {
-          chips.forEach((chip) => {
-            chip.disabled = false;
-            chip.classList.remove("is-disabled");
-          });
-          return;
-        }
-
-        if (!hasCountryList) {
-          chips.forEach((chip) => {
-            chip.disabled = false;
-            chip.classList.remove("is-disabled");
-          });
-          ensureCountryStationsForHq();
-          return;
-        }
-
-        const hqPool = countryAllStations.filter(isHqStation);
-        chips.forEach((chip) => {
-          const tag = (chip.dataset.tag || "").trim();
-          if (!tag) {
-            chip.disabled = false;
-            chip.classList.remove("is-disabled");
-            return;
-          }
-          const hasMatch = hqPool.some((station) => stationMatchesTag(station, tag));
-          chip.disabled = !hasMatch;
-          chip.classList.toggle("is-disabled", !hasMatch);
-        });
-      }
-
       function setHqOnly(nextValue, { render = true } = {}) {
         const normalized = Boolean(nextValue);
         if (hqOnly === normalized) {
@@ -2846,7 +2751,6 @@
         }
         hqOnly = normalized;
         syncHqUI();
-        updateGenreChipsAvailability();
         if (render && currentTab === "explore") {
           renderStations();
         }
@@ -3762,11 +3666,6 @@
           const data = await response.json();
           rawStations = Array.isArray(data) ? data : [];
           stations = processStations(rawStations);
-          if (!isGlobalSearch && !tag) {
-            countryAllStations = stations;
-            countryAllStationsCode = countrycode;
-          }
-          updateGenreChipsAvailability();
           renderStations();
         } catch (err) {
           if (err && err.name === "AbortError") return;
@@ -3969,8 +3868,8 @@
             `
             : `
               <div class="state-box">
-                <h3>Aucune station trouvée</h3>
-                <p>Essayez un autre mot-clé, changez de pays ou sélectionnez un autre genre.</p>
+                <h3>${hqOnly ? "Aucune station HQ trouvée pour ce filtre" : "Aucune station trouvée"}</h3>
+                <p>${hqOnly ? "Désactivez le filtre HQ ou choisissez un autre pays ou genre." : "Essayez un autre mot-clé, changez de pays ou sélectionnez un autre genre."}</p>
               </div>
             `;
           return;
@@ -5132,7 +5031,6 @@
       function syncSearchMode() {
         const isGlobal = searchInput.value.trim().length > 0;
         controlsPanel.classList.toggle("search-global", isGlobal);
-        updateGenreChipsAvailability();
       }
 
       searchForm.addEventListener("submit", (e) => {
@@ -5159,21 +5057,17 @@
       });
 
       countrySelect.addEventListener("change", () => {
-        countryAllStations = [];
-        countryAllStationsCode = null;
         if (searchInput.value.length > 0) {
           clearTimeout(debounceId);
           searchInput.value = "";
           clearSearch.classList.remove("visible");
           syncSearchMode();
         }
-        updateGenreChipsAvailability();
         fetchStations();
       });
 
       chips.forEach((chip) => {
         chip.addEventListener("click", () => {
-          if (chip.disabled) return;
           selectedTag = chip.dataset.tag || "";
           if (!selectedTag && hqOnly) {
             hqOnly = false;
@@ -5186,7 +5080,6 @@
             clearSearch.classList.remove("visible");
             syncSearchMode();
           }
-          updateGenreChipsAvailability();
           fetchStations();
         });
       });
