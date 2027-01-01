@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.alexcamb87.onde",
+        "sha256_cert_fingerprints": ["4A:36:1D:18:CF:A1:7B:71:7B:C0:86:88:AA:FA:46:34:48:F1:D6:59:35:70:D3:91:C8:77:44:6C:70:8F:AB:6B"]
+      }
+    }]
