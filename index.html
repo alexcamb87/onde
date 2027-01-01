@@ -148,7 +148,29 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+    }
+
+    .header-cast-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      margin-left: 2px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .header-cast-btn:hover {
+      background: var(--surface-hover);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--accent-on-soft);
+    }
+
+    .header-cast-btn.connected {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 12px var(--accent-glow);
     }
 
     .brand-icon {
@@ -695,9 +717,9 @@
       max-width: 1120px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: minmax(0, 1.4fr) auto minmax(180px, 0.9fr);
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      gap: 20px;
+      gap: 16px;
     }
 
     .now-playing {
@@ -829,13 +851,6 @@
       border-width: 2px;
     }
 
-    .volume-control {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 10px;
-    }
-
     .icon-btn {
       width: 36px;
       height: 36px;
@@ -855,10 +870,6 @@
     .icon-btn:disabled {
       opacity: 0.35;
       cursor: not-allowed;
-    }
-
-    .icon-btn.muted {
-      color: var(--danger);
     }
 
     .cast-btn[hidden] {
@@ -902,15 +913,16 @@
 
     .viz-header {
       display: grid;
-      grid-template-columns: 44px 1fr 44px;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
       gap: 12px;
       padding: 16px 20px 8px;
-      z-index: 2;
+      z-index: 4;
       flex-shrink: 0;
     }
 
     .viz-close {
+      justify-self: start;
       width: 42px;
       height: 42px;
       border-radius: 50%;
@@ -940,9 +952,116 @@
       color: var(--text-muted);
     }
 
-    .viz-header-spacer {
-      width: 42px;
+    .viz-sleep-wrap {
+      justify-self: end;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .viz-sleep-btn {
       height: 42px;
+      min-width: 42px;
+      padding: 0 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--hover-overlay);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+      flex-shrink: 0;
+    }
+
+    .viz-sleep-btn:hover {
+      background: var(--hover-overlay-strong);
+      color: var(--text);
+    }
+
+    .viz-sleep-btn:active {
+      transform: scale(0.95);
+    }
+
+    .viz-sleep-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.48);
+      color: var(--accent-on-soft);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .viz-sleep-label {
+      display: none;
+      white-space: nowrap;
+    }
+
+    .viz-sleep-btn.active .viz-sleep-label {
+      display: inline;
+    }
+
+    .sleep-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 168px;
+      padding: 6px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 20;
+    }
+
+    .sleep-menu.open {
+      display: flex;
+    }
+
+    .sleep-menu-title {
+      padding: 6px 10px 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .sleep-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .sleep-option:hover {
+      background: var(--surface-hover);
+    }
+
+    .sleep-option.active {
+      background: var(--accent-soft);
+      color: var(--accent-on-soft);
+      font-weight: 600;
+    }
+
+    .sleep-option.off {
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+      margin-top: 2px;
+      padding-top: 10px;
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
     }
 
     .viz-stage {
@@ -1100,89 +1219,89 @@
       box-shadow: 0 8px 28px var(--accent-glow);
     }
 
-    .viz-volume-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-    }
-
-    .viz-volume-row .volume-slider {
-      flex: 1;
-      width: auto;
-    }
-
-    .volume-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 110px;
-      height: 5px;
-      border-radius: 999px;
-      background: var(--track-bg);
-      outline: none;
-      cursor: pointer;
-    }
-
-    .volume-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--thumb-bg);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-      cursor: pointer;
-      transition: transform 0.1s;
-    }
-
-    .volume-slider::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
-    }
-
-    .volume-slider::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
-      border: none;
-      border-radius: 50%;
-      background: var(--thumb-bg);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-      cursor: pointer;
-    }
-
-    .volume-value {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      width: 34px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Toast discret pour le geste retour Android */
-    .back-toast {
+    /* Modale bloquante de confirmation du geste retour Android */
+    .exit-modal-backdrop {
       position: fixed;
-      left: 50%;
-      bottom: calc(var(--player-height) + 16px);
-      transform: translateX(-50%) translateY(10px);
-      max-width: calc(100vw - 32px);
-      padding: 9px 16px;
-      border-radius: 999px;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .exit-modal-backdrop.open {
+      display: flex;
+    }
+
+    .exit-modal {
+      width: 100%;
+      max-width: 340px;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
-      color: var(--text);
-      font-size: 0.84rem;
-      font-weight: 500;
-      text-align: center;
-      line-height: 1.35;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 90;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      border-radius: var(--radius-lg);
+      padding: 22px 20px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .back-toast.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    .exit-modal-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .exit-modal-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .exit-modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .exit-modal-btn {
+      height: 42px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .exit-modal-btn:active {
+      transform: scale(0.97);
+    }
+
+    .exit-modal-btn.stay {
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .exit-modal-btn.stay:hover {
+      background: var(--accent-hover);
+    }
+
+    .exit-modal-btn.stop {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .exit-modal-btn.stop:hover {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: var(--danger-text);
     }
 
     /* Responsive */
@@ -1203,7 +1322,7 @@
 
     @media (max-width: 640px) {
       :root {
-        --player-height: 112px;
+        --player-height: 78px;
       }
 
       .app {
@@ -1238,31 +1357,13 @@
         display: none;
       }
 
+      .player-bar {
+        padding: 0 14px;
+      }
+
       .player-inner {
         grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: auto auto;
-        gap: 8px 12px;
-      }
-
-      .now-playing {
-        grid-column: 1;
-        grid-row: 1;
-      }
-
-      .player-controls {
-        grid-column: 2;
-        grid-row: 1;
-      }
-
-      .volume-control {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        justify-content: space-between;
-      }
-
-      .volume-slider {
-        flex: 1;
-        width: auto;
+        gap: 12px;
       }
 
       .viz-header {
@@ -1305,6 +1406,14 @@
         <div class="brand-text">
           <h1>Onde</h1>
         </div>
+        <button type="button" class="icon-btn cast-btn header-cast-btn" id="castBtn" hidden aria-label="Diffuser sur un appareil Cast" title="Diffuser sur un appareil Cast">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 16.1A5 5 0 0 1 5.9 20" />
+            <path d="M2 12.05A9 9 0 0 1 9.95 20" />
+            <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
+            <line x1="2" y1="20" x2="2.01" y2="20" />
+          </svg>
+        </button>
       </div>
 
       <nav class="tabs" aria-label="Navigation">
@@ -1450,40 +1559,6 @@
           </svg>
         </button>
       </div>
-
-      <div class="volume-control">
-        <button type="button" class="icon-btn cast-btn" id="castBtn" hidden aria-label="Diffuser sur un appareil Cast" title="Diffuser sur un appareil Cast">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 16.1A5 5 0 0 1 5.9 20" />
-            <path d="M2 12.05A9 9 0 0 1 9.95 20" />
-            <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
-            <line x1="2" y1="20" x2="2.01" y2="20" />
-          </svg>
-        </button>
-        <button type="button" class="icon-btn" id="muteBtn" aria-label="Muet" title="Muet (M)">
-          <svg id="volHighIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-          </svg>
-          <svg id="volMuteIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="23" y1="9" x2="17" y2="15" />
-            <line x1="17" y1="9" x2="23" y2="15" />
-          </svg>
-        </button>
-        <input
-          type="range"
-          class="volume-slider"
-          id="volumeSlider"
-          min="0"
-          max="1"
-          step="0.01"
-          value="0.8"
-          aria-label="Volume"
-        />
-        <span class="volume-value" id="volumeValue">80%</span>
-      </div>
     </div>
   </footer>
 
@@ -1496,7 +1571,31 @@
         </svg>
       </button>
       <div class="viz-header-label">Onde</div>
-      <div class="viz-header-spacer" aria-hidden="true"></div>
+      <div class="viz-sleep-wrap" id="vizSleepWrap">
+        <button
+          type="button"
+          class="viz-sleep-btn"
+          id="sleepTimerBtn"
+          aria-label="Minuteur de veille"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="sleepMenu"
+          title="Minuteur de veille"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span class="viz-sleep-label" id="sleepTimerLabel"></span>
+        </button>
+        <div class="sleep-menu" id="sleepMenu" role="menu" aria-label="Durée du minuteur de veille">
+          <div class="sleep-menu-title">Minuteur de veille</div>
+          <button type="button" class="sleep-option" role="menuitem" data-minutes="15">15 min</button>
+          <button type="button" class="sleep-option" role="menuitem" data-minutes="30">30 min</button>
+          <button type="button" class="sleep-option" role="menuitem" data-minutes="45">45 min</button>
+          <button type="button" class="sleep-option" role="menuitem" data-minutes="60">60 min</button>
+          <button type="button" class="sleep-option off" role="menuitem" data-minutes="0">Désactiver</button>
+        </div>
+      </div>
     </div>
 
     <div class="viz-stage" id="vizStage">
@@ -1569,36 +1668,19 @@
           </svg>
         </button>
       </div>
-
-      <div class="viz-volume-row">
-        <button type="button" class="icon-btn" id="vizMuteBtn" aria-label="Muet" title="Muet (M)">
-          <svg id="vizVolHighIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-          </svg>
-          <svg id="vizVolMuteIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="23" y1="9" x2="17" y2="15" />
-            <line x1="17" y1="9" x2="23" y2="15" />
-          </svg>
-        </button>
-        <input
-          type="range"
-          class="volume-slider"
-          id="vizVolumeSlider"
-          min="0"
-          max="1"
-          step="0.01"
-          value="0.8"
-          aria-label="Volume"
-        />
-        <span class="volume-value" id="vizVolumeValue">80%</span>
-      </div>
     </div>
   </div>
 
-  <div class="back-toast" id="backToast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="exit-modal-backdrop" id="exitConfirmModal" role="dialog" aria-modal="true" aria-labelledby="exitModalTitle" aria-hidden="true">
+    <div class="exit-modal">
+      <h2 class="exit-modal-title" id="exitModalTitle">Couper la diffusion ?</h2>
+      <p class="exit-modal-desc" id="exitModalDesc">La radio est en cours de lecture. Voulez-vous arrêter la diffusion ?</p>
+      <div class="exit-modal-actions">
+        <button type="button" class="exit-modal-btn stop" id="exitStopBtn">Couper</button>
+        <button type="button" class="exit-modal-btn stay" id="exitStayBtn">Rester</button>
+      </div>
+    </div>
+  </div>
 
   <audio id="audioCors" preload="none" crossorigin="anonymous"></audio>
   <audio id="audioPlain" preload="none"></audio>
@@ -1610,9 +1692,10 @@
     (() => {
       const API_BASE = "https://de1.api.radio-browser.info/json";
       const STORAGE_FAVS = "onde_webradio_favorites_v1";
-      const STORAGE_VOL = "onde_webradio_volume_v1";
       const STORAGE_VIZ = "onde_webradio_viz_mode_v1";
       const LOAD_TIMEOUT_MS = 15000;
+      const SLEEP_FADE_MS = 10000;
+      const RECONNECT_DELAYS_MS = [2000, 4000, 6000];
 
       // DOM elements
       const tabExplore = document.getElementById("tabExplore");
@@ -1647,11 +1730,6 @@
       const playIcon = document.getElementById("playIcon");
       const pauseIcon = document.getElementById("pauseIcon");
       const castBtn = document.getElementById("castBtn");
-      const muteBtn = document.getElementById("muteBtn");
-      const volHighIcon = document.getElementById("volHighIcon");
-      const volMuteIcon = document.getElementById("volMuteIcon");
-      const volumeSlider = document.getElementById("volumeSlider");
-      const volumeValue = document.getElementById("volumeValue");
 
       // Visualizer DOM
       const vizOverlay = document.getElementById("vizOverlay");
@@ -1659,6 +1737,11 @@
       const vizDetails = document.getElementById("vizDetails");
       const vizStatusText = document.getElementById("vizStatusText");
       const closeVizBtn = document.getElementById("closeVizBtn");
+      const vizSleepWrap = document.getElementById("vizSleepWrap");
+      const sleepTimerBtn = document.getElementById("sleepTimerBtn");
+      const sleepTimerLabel = document.getElementById("sleepTimerLabel");
+      const sleepMenu = document.getElementById("sleepMenu");
+      const sleepOptions = Array.from(document.querySelectorAll(".sleep-option"));
       const vizStage = document.getElementById("vizStage");
       const vizCanvas = document.getElementById("vizCanvas");
       const vizCtx = vizCanvas.getContext("2d");
@@ -1673,13 +1756,11 @@
       const vizPlayPauseBtn = document.getElementById("vizPlayPauseBtn");
       const vizPlayIcon = document.getElementById("vizPlayIcon");
       const vizPauseIcon = document.getElementById("vizPauseIcon");
-      const vizMuteBtn = document.getElementById("vizMuteBtn");
-      const vizVolHighIcon = document.getElementById("vizVolHighIcon");
-      const vizVolMuteIcon = document.getElementById("vizVolMuteIcon");
-      const vizVolumeSlider = document.getElementById("vizVolumeSlider");
-      const vizVolumeValue = document.getElementById("vizVolumeValue");
 
-      const backToast = document.getElementById("backToast");
+      const exitConfirmModal = document.getElementById("exitConfirmModal");
+      const exitModalDesc = document.getElementById("exitModalDesc");
+      const exitStayBtn = document.getElementById("exitStayBtn");
+      const exitStopBtn = document.getElementById("exitStopBtn");
 
       // State
       let currentTab = "explore";
@@ -1692,7 +1773,19 @@
       let debounceId = null;
       let activeAbortController = null;
       let favorites = loadFavorites();
-      let volumeState = loadVolume();
+
+      // Reconnection state
+      let reconnectAttempts = 0;
+      let reconnectTimerId = null;
+      let userPaused = false;
+      let hadPlaybackStarted = false;
+
+      // Sleep timer state
+      let sleepMinutes = 0;
+      let sleepEndsAt = 0;
+      let sleepIntervalId = null;
+      let sleepMenuOpen = false;
+      let sleepFadeFactor = 1;
 
       // Google Cast state
       let castContext = null;
@@ -1767,11 +1860,9 @@
       };
 
       // Centralized History & Android Back gesture state
-      const EXIT_GUARD_WINDOW_MS = 2000;
       let guardInstalled = false;
       let pendingBackCount = 0;
-      let lastBackWarnAt = 0;
-      let backToastTimerId = null;
+      let exitModalOpen = false;
 
       function getHistoryView() {
         return history.state && typeof history.state.view === "string"
@@ -1810,32 +1901,34 @@
       }
 
       function installHistoryGuard() {
-        if (guardInstalled) return;
-        guardInstalled = true;
         const currentView = getHistoryView();
-        if (currentView === null || currentView === "explore") {
+        if (currentView === null) {
+          replaceHistoryView("explore");
+          pushHistoryView("guard");
+          guardInstalled = true;
+          return;
+        }
+        if (currentView === "explore") {
           pushHistoryView("guard");
         }
+        guardInstalled = true;
       }
 
-      function showBackToast(message) {
-        if (!backToast) return;
-        backToast.textContent = message;
-        backToast.classList.add("visible");
-        if (backToastTimerId !== null) clearTimeout(backToastTimerId);
-        backToastTimerId = setTimeout(() => {
-          backToastTimerId = null;
-          backToast.classList.remove("visible");
-        }, EXIT_GUARD_WINDOW_MS);
+      function openExitModal() {
+        if (!exitConfirmModal || exitModalOpen) return;
+        exitModalOpen = true;
+        const name = currentStation && currentStation.name ? `« ${currentStation.name} »` : "La radio";
+        exitModalDesc.textContent = `${name} est en cours de lecture. Voulez-vous arrêter la diffusion ?`;
+        exitConfirmModal.classList.add("open");
+        exitConfirmModal.setAttribute("aria-hidden", "false");
+        exitStayBtn.focus();
       }
 
-      function hideBackToast() {
-        if (!backToast) return;
-        if (backToastTimerId !== null) {
-          clearTimeout(backToastTimerId);
-          backToastTimerId = null;
-        }
-        backToast.classList.remove("visible");
+      function closeExitModal() {
+        if (!exitConfirmModal || !exitModalOpen) return;
+        exitModalOpen = false;
+        exitConfirmModal.classList.remove("open");
+        exitConfirmModal.setAttribute("aria-hidden", "true");
       }
 
       function isRadioPlaying() {
@@ -1854,7 +1947,7 @@
       window.addEventListener("click", installHistoryGuard, { once: true, capture: true });
 
       // Init state & UI
-      applyVolume(volumeState.volume, volumeState.muted, false);
+      applyPlaybackGain(1);
       setVizMode(vizMode, false);
       updateFavCount();
 
@@ -1921,31 +2014,6 @@
         updateFavCount();
       }
 
-      function loadVolume() {
-        try {
-          const raw = localStorage.getItem(STORAGE_VOL);
-          if (!raw) return { volume: 0.8, muted: false };
-          const parsed = JSON.parse(raw);
-          return {
-            volume: typeof parsed.volume === "number" ? Math.min(1, Math.max(0, parsed.volume)) : 0.8,
-            muted: Boolean(parsed.muted),
-          };
-        } catch {
-          return { volume: 0.8, muted: false };
-        }
-      }
-
-      function saveVolume() {
-        try {
-          localStorage.setItem(STORAGE_VOL, JSON.stringify({
-            volume: volumeState.volume,
-            muted: volumeState.muted,
-          }));
-        } catch {
-          // ignore storage errors
-        }
-      }
-
       function loadVizMode() {
         try {
           const raw = localStorage.getItem(STORAGE_VIZ);
@@ -1966,26 +2034,106 @@
         }
       }
 
-      function applyVolume(volume, muted, persist = true, syncCast = true) {
-        const v = Math.min(1, Math.max(0, Number(volume)));
-        volumeState = { volume: v, muted: Boolean(muted) };
+      function applyPlaybackGain(factor) {
+        const clamped = Math.min(1, Math.max(0, Number(factor)));
+        sleepFadeFactor = clamped;
         [audioCors, audioPlain].forEach((el) => {
-          el.volume = volumeState.volume;
-          el.muted = volumeState.muted;
+          el.volume = clamped;
+          el.muted = false;
         });
-        volumeSlider.value = String(volumeState.volume);
-        vizVolumeSlider.value = String(volumeState.volume);
-        updateVolumeUI();
-        if (persist) saveVolume();
-        if (syncCast && castConnected && remotePlayer && remotePlayerController) {
-          if (Math.abs((remotePlayer.volumeLevel ?? v) - v) > 0.005) {
-            remotePlayer.volumeLevel = v;
-            remotePlayerController.setVolumeLevel();
-          }
-          if (Boolean(remotePlayer.isMuted) !== volumeState.muted) {
-            remotePlayerController.muteOrUnmute();
-          }
+      }
+
+      function formatSleepRemaining(remainingMs) {
+        if (remainingMs <= 0) return "";
+        if (remainingMs > 60000) return `${Math.ceil(remainingMs / 60000)}m`;
+        return `${Math.max(1, Math.ceil(remainingMs / 1000))}s`;
+      }
+
+      function updateSleepMenuUI() {
+        const active = sleepEndsAt > 0;
+        sleepTimerBtn.classList.toggle("active", active);
+        sleepTimerLabel.textContent = active ? formatSleepRemaining(sleepEndsAt - Date.now()) : "";
+        sleepTimerBtn.setAttribute(
+          "aria-label",
+          active
+            ? `Minuteur de veille actif (${sleepTimerLabel.textContent})`
+            : "Minuteur de veille"
+        );
+        sleepOptions.forEach((opt) => {
+          const mins = Number(opt.dataset.minutes);
+          opt.classList.toggle("active", active && mins === sleepMinutes);
+        });
+      }
+
+      function openSleepMenu() {
+        sleepMenuOpen = true;
+        sleepMenu.classList.add("open");
+        sleepTimerBtn.setAttribute("aria-expanded", "true");
+      }
+
+      function closeSleepMenu() {
+        sleepMenuOpen = false;
+        sleepMenu.classList.remove("open");
+        sleepTimerBtn.setAttribute("aria-expanded", "false");
+      }
+
+      function resetSleepTimer() {
+        if (sleepIntervalId !== null) {
+          clearInterval(sleepIntervalId);
+          sleepIntervalId = null;
         }
+        sleepMinutes = 0;
+        sleepEndsAt = 0;
+        applyPlaybackGain(1);
+        updateSleepMenuUI();
+      }
+
+      function tickSleepTimer() {
+        if (!sleepEndsAt) {
+          resetSleepTimer();
+          return;
+        }
+        const remainingMs = sleepEndsAt - Date.now();
+        if (remainingMs <= 0) {
+          userPaused = true;
+          cancelReconnect(true);
+          clearLoadTimeout();
+          if (castConnected && remotePlayer && remotePlayerController && !remotePlayer.isPaused) {
+            remotePlayerController.playOrPause();
+          }
+          audioCors.pause();
+          audioPlain.pause();
+          resetSleepTimer();
+          setPlayerState("paused", "Veille activée — lecture arrêtée");
+          return;
+        }
+
+        if (remainingMs <= SLEEP_FADE_MS) {
+          const factor = Math.max(0, remainingMs / SLEEP_FADE_MS);
+          applyPlaybackGain(factor);
+        } else if (sleepFadeFactor < 1) {
+          applyPlaybackGain(1);
+        }
+
+        updateSleepMenuUI();
+      }
+
+      function setSleepTimer(minutes) {
+        const mins = Number(minutes) || 0;
+        closeSleepMenu();
+        if (mins <= 0) {
+          resetSleepTimer();
+          return;
+        }
+        if (sleepIntervalId !== null) {
+          clearInterval(sleepIntervalId);
+          sleepIntervalId = null;
+        }
+        sleepMinutes = mins;
+        sleepEndsAt = Date.now() + mins * 60 * 1000;
+        applyPlaybackGain(1);
+        updateSleepMenuUI();
+        sleepIntervalId = setInterval(tickSleepTimer, 250);
       }
 
       // Stream URL helpers (strict HTTPS-only + deduplicate by name)
@@ -2090,6 +2238,8 @@
           },
           stop: () => {
             if (currentStation) {
+              userPaused = true;
+              cancelReconnect(true);
               clearLoadTimeout();
               activeAudio.pause();
               setPlayerState("paused", "Arrêté");
@@ -2345,18 +2495,89 @@
         }
       }
 
-      function updateVolumeUI() {
-        const effective = volumeState.muted ? 0 : volumeState.volume;
-        const pct = `${Math.round(effective * 100)}%`;
-        volumeValue.textContent = pct;
-        vizVolumeValue.textContent = pct;
-        const isMuted = volumeState.muted || volumeState.volume === 0;
-        volHighIcon.style.display = isMuted ? "none" : "block";
-        volMuteIcon.style.display = isMuted ? "block" : "none";
-        vizVolHighIcon.style.display = isMuted ? "none" : "block";
-        vizVolMuteIcon.style.display = isMuted ? "block" : "none";
-        muteBtn.classList.toggle("muted", isMuted);
-        vizMuteBtn.classList.toggle("muted", isMuted);
+      function cancelReconnect(resetCounter = true) {
+        if (reconnectTimerId !== null) {
+          clearTimeout(reconnectTimerId);
+          reconnectTimerId = null;
+        }
+        if (resetCounter) {
+          reconnectAttempts = 0;
+        }
+      }
+
+      function canAutoReconnect() {
+        return (
+          Boolean(currentStation) &&
+          !userPaused &&
+          !castConnected &&
+          hadPlaybackStarted &&
+          reconnectAttempts < RECONNECT_DELAYS_MS.length
+        );
+      }
+
+      function attemptReconnect() {
+        if (userPaused || !currentStation || castConnected) return;
+        const safeCheck = sanitizeAudioUrl(currentStreamUrl || getStreamUrl(currentStation));
+        if (!safeCheck.ok) {
+          handleStreamError(safeCheck.reason);
+          return;
+        }
+
+        const attemptLabel = `Reconnexion… (${reconnectAttempts}/${RECONNECT_DELAYS_MS.length})`;
+        setPlayerState("loading", attemptLabel);
+
+        const targetEl = activeAudio;
+        resetAudioEl(targetEl);
+        if (targetEl === audioCors && audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        targetEl.src = safeCheck.url;
+
+        clearLoadTimeout();
+        loadTimeoutId = setTimeout(() => {
+          if (playerBar.dataset.state === "loading") {
+            if (canAutoReconnect()) {
+              scheduleReconnect();
+            } else {
+              handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
+            }
+          }
+        }, LOAD_TIMEOUT_MS);
+
+        const p = targetEl.play();
+        if (p && typeof p.catch === "function") {
+          p.catch((err) => {
+            if (!currentStation || userPaused) return;
+            if (err && err.name === "AbortError") return;
+            if (err && err.name === "NotAllowedError") {
+              clearLoadTimeout();
+              setPlayerState("paused", "Lecture bloquée — cliquez sur Play");
+              showAlert("Le navigateur a bloqué la lecture automatique. Cliquez sur le bouton Play.");
+              return;
+            }
+            if (canAutoReconnect()) {
+              scheduleReconnect();
+            } else {
+              handleStreamError("Impossible de rétablir ce flux (hors ligne ou indisponible).");
+            }
+          });
+        }
+      }
+
+      function scheduleReconnect() {
+        if (!canAutoReconnect()) {
+          handleStreamError("Impossible de rétablir ce flux après plusieurs tentatives.");
+          return;
+        }
+        clearLoadTimeout();
+        if (reconnectTimerId !== null) return;
+        const delay = RECONNECT_DELAYS_MS[reconnectAttempts];
+        reconnectAttempts++;
+        setPlayerState("loading", `Reconnexion… (${reconnectAttempts}/${RECONNECT_DELAYS_MS.length})`);
+        reconnectTimerId = setTimeout(() => {
+          reconnectTimerId = null;
+          attemptReconnect();
+        }, delay);
       }
 
       // Web Audio setup (only on audioCors; audioPlain stays untainted so audio never goes silent)
@@ -2415,7 +2636,11 @@
         setPlayerState("loading", "Connexion au flux en cours…");
         loadTimeoutId = setTimeout(() => {
           if (playerBar.dataset.state === "loading") {
-            handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
+            if (canAutoReconnect()) {
+              scheduleReconnect();
+            } else {
+              handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
+            }
           }
         }, LOAD_TIMEOUT_MS);
 
@@ -2437,7 +2662,11 @@
               showAlert("Le navigateur a bloqué la lecture automatique. Cliquez sur le bouton Play.");
               return;
             }
-            handleStreamError("Impossible de lire ce flux (hors ligne, format non supporté ou bloqué).");
+            if (canAutoReconnect()) {
+              scheduleReconnect();
+            } else {
+              handleStreamError("Impossible de lire ce flux (hors ligne, format non supporté ou bloqué).");
+            }
           });
         }
       }
@@ -2446,6 +2675,11 @@
       function playStation(station) {
         hideAlert();
         clearLoadTimeout();
+        cancelReconnect(true);
+        userPaused = false;
+        hadPlaybackStarted = false;
+        closeExitModal();
+        installHistoryGuard();
 
         const streamUrl = getStreamUrl(station);
         if (!streamUrl) {
@@ -2559,6 +2793,9 @@
         }
         if (activeAudio.paused) {
           hideAlert();
+          userPaused = false;
+          cancelReconnect(true);
+          installHistoryGuard();
           const resumeCheck = sanitizeAudioUrl(activeAudio.getAttribute("src") || currentStreamUrl || getStreamUrl(currentStation));
           if (!resumeCheck.ok) {
             resetAudioEl(audioCors);
@@ -2578,18 +2815,26 @@
           clearLoadTimeout();
           loadTimeoutId = setTimeout(() => {
             if (playerBar.dataset.state === "loading") {
-              handleStreamError("Le flux ne répond pas (délai dépassé).");
+              if (canAutoReconnect()) {
+                scheduleReconnect();
+              } else {
+                handleStreamError("Le flux ne répond pas (délai dépassé).");
+              }
             }
           }, LOAD_TIMEOUT_MS);
           activeAudio.play().catch((err) => {
             if (err && err.name === "AbortError") return;
             if (usingCors && !corsFallbackTriggered) {
               fallbackToPlain(currentStation, currentStreamUrl);
+            } else if (canAutoReconnect()) {
+              scheduleReconnect();
             } else {
               handleStreamError("Impossible de reprendre ce flux. Essayez une autre station.");
             }
           });
         } else {
+          userPaused = true;
+          cancelReconnect(true);
           clearLoadTimeout();
           activeAudio.pause();
           setPlayerState("paused", `En pause — ${currentStation.country || "En direct"}`);
@@ -2598,6 +2843,7 @@
 
       function handleStreamError(message) {
         clearLoadTimeout();
+        cancelReconnect(true);
         audioCors.pause();
         audioPlain.pause();
         const stationLabel = currentStation ? `« ${currentStation.name} »` : "cette station";
@@ -2624,6 +2870,8 @@
         el.addEventListener("playing", () => {
           if (el !== activeAudio) return;
           clearLoadTimeout();
+          hadPlaybackStarted = true;
+          cancelReconnect(true);
           if (currentStation) {
             const details = [currentStation.country, formatBitrate(currentStation.bitrate)]
               .filter(Boolean)
@@ -2634,6 +2882,7 @@
 
         el.addEventListener("pause", () => {
           if (el !== activeAudio) return;
+          if (reconnectTimerId !== null) return;
           if (currentStation && playerBar.dataset.state !== "error" && playerBar.dataset.state !== "loading") {
             setPlayerState("paused", "En pause");
           }
@@ -2641,8 +2890,8 @@
 
         el.addEventListener("stalled", () => {
           if (el !== activeAudio) return;
-          if (currentStation && !el.paused && playerBar.dataset.state === "playing") {
-            setPlayerState("loading", "Connexion lente, reconnexion…");
+          if (currentStation && !el.paused && !userPaused && playerBar.dataset.state === "playing") {
+            setPlayerState("loading", "Reconnexion…");
           }
         });
 
@@ -2653,12 +2902,24 @@
             fallbackToPlain(currentStation, currentStreamUrl);
             return;
           }
+          if (canAutoReconnect()) {
+            scheduleReconnect();
+            return;
+          }
           handleStreamError("Le flux audio ne répond pas ou son format n'est pas compatible.");
         });
       }
 
       bindAudioEvents(audioCors);
       bindAudioEvents(audioPlain);
+
+      window.addEventListener("online", () => {
+        if (reconnectTimerId !== null && !userPaused && currentStation && !castConnected) {
+          clearTimeout(reconnectTimerId);
+          reconnectTimerId = null;
+          attemptReconnect();
+        }
+      });
 
       // Fetch stations
       async function fetchStations() {
@@ -2898,8 +3159,6 @@
         renderStations();
 
         if (!fromPopState && prevTab !== tab) {
-          lastBackWarnAt = 0;
-          hideBackToast();
           if (tab === "favorites") {
             pushHistoryView("favorites");
           } else if (tab === "explore" && getHistoryView() === "favorites") {
@@ -2941,13 +3200,13 @@
       function openVisualizer() {
         if (!currentStation || vizOpen) return;
         vizOpen = true;
-        lastBackWarnAt = 0;
-        hideBackToast();
+        closeExitModal();
         vizOverlay.classList.add("open");
         vizOverlay.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
         updateVizDetails(currentStation);
         updateVizFavUI();
+        updateSleepMenuUI();
         pushHistoryView("player");
         resizeVizCanvas();
         if (vizMode === "globe") {
@@ -2962,6 +3221,7 @@
       function closeVisualizer({ fromPopState = false } = {}) {
         if (!vizOpen) return;
         vizOpen = false;
+        closeSleepMenu();
         vizOverlay.classList.remove("open");
         vizOverlay.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
@@ -3552,19 +3812,11 @@
 
         // Stop local audio so it does not double-play
         clearLoadTimeout();
+        cancelReconnect(true);
         resetAudioEl(audioCors);
         resetAudioEl(audioPlain);
         useGenerative = true;
         updateCastButtonUI(window.cast.framework.CastState.CONNECTED);
-
-        if (remotePlayer) {
-          applyVolume(
-            typeof remotePlayer.volumeLevel === "number" ? remotePlayer.volumeLevel : volumeState.volume,
-            Boolean(remotePlayer.isMuted),
-            false,
-            false
-          );
-        }
 
         if (currentStation && currentStreamUrl && isHttpsUrl(currentStreamUrl)) {
           loadMediaOnCast(currentStation, currentStreamUrl);
@@ -3604,16 +3856,6 @@
         });
         remotePlayerController.addEventListener(RPCEventType.IS_MEDIA_LOADED_CHANGED, () => {
           if (castConnected) syncPlayerFromCast();
-        });
-        remotePlayerController.addEventListener(RPCEventType.VOLUME_LEVEL_CHANGED, () => {
-          if (castConnected && remotePlayer && typeof remotePlayer.volumeLevel === "number") {
-            applyVolume(remotePlayer.volumeLevel, Boolean(remotePlayer.isMuted), true, false);
-          }
-        });
-        remotePlayerController.addEventListener(RPCEventType.IS_MUTED_CHANGED, () => {
-          if (castConnected && remotePlayer) {
-            applyVolume(volumeState.volume, Boolean(remotePlayer.isMuted), true, false);
-          }
         });
 
         castContext.addEventListener(
@@ -3691,6 +3933,20 @@
           return;
         }
 
+        // 0. Fermer le menu de minuteur de veille si ouvert
+        if (sleepMenuOpen) {
+          closeSleepMenu();
+          pushHistoryView(vizOpen ? "player" : "guard");
+          return;
+        }
+
+        // 0b. Si la modale de confirmation est déjà ouverte, la fermer et réarmer la garde
+        if (exitModalOpen) {
+          closeExitModal();
+          pushHistoryView("guard");
+          return;
+        }
+
         // 1. Fermer le lecteur plein écran / visualiseur sans couper l'audio
         if (vizOpen) {
           closeVisualizer({ fromPopState: true });
@@ -3703,20 +3959,51 @@
           return;
         }
 
-        // 3. Déjà sur Explorer : avertir une fois si une radio est en cours de lecture
+        // 3. Déjà sur Explorer avec une radio active : modale bloquante « Couper la diffusion ? »
         if (isRadioPlaying()) {
-          const now = Date.now();
-          if (now - lastBackWarnAt < EXIT_GUARD_WINDOW_MS) {
-            lastBackWarnAt = 0;
-            hideBackToast();
-            if (getHistoryView() === "explore") {
-              safeHistoryBack();
-            }
-            return;
-          }
-          lastBackWarnAt = now;
           pushHistoryView("guard");
-          showBackToast("Glisse vers le haut pour réduire sans couper la radio");
+          openExitModal();
+        }
+      });
+
+      exitStayBtn.addEventListener("click", () => {
+        closeExitModal();
+        if (getHistoryView() === "explore") {
+          pushHistoryView("guard");
+        }
+      });
+
+      exitStopBtn.addEventListener("click", () => {
+        closeExitModal();
+        userPaused = true;
+        cancelReconnect(true);
+        clearLoadTimeout();
+        resetSleepTimer();
+        if (castConnected && remotePlayer && remotePlayerController && !remotePlayer.isPaused) {
+          remotePlayerController.playOrPause();
+        }
+        audioCors.pause();
+        audioPlain.pause();
+        setPlayerState("paused", "Diffusion arrêtée");
+      });
+
+      // Sleep timer menu events
+      sleepTimerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (sleepMenuOpen) closeSleepMenu();
+        else openSleepMenu();
+      });
+
+      sleepOptions.forEach((opt) => {
+        opt.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setSleepTimer(Number(opt.dataset.minutes));
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        if (sleepMenuOpen && vizSleepWrap && !vizSleepWrap.contains(e.target)) {
+          closeSleepMenu();
         }
       });
 
@@ -3762,29 +4049,26 @@
         if (vizOpen) resizeVizCanvas();
       });
 
-      function toggleMute() {
-        applyVolume(volumeState.volume, !volumeState.muted);
-      }
-
-      muteBtn.addEventListener("click", toggleMute);
-      vizMuteBtn.addEventListener("click", toggleMute);
-
-      function handleVolumeInput(e) {
-        const value = parseFloat(e.target.value);
-        applyVolume(value, value > 0 && volumeState.muted ? false : volumeState.muted);
-      }
-
-      volumeSlider.addEventListener("input", handleVolumeInput);
-      vizVolumeSlider.addEventListener("input", handleVolumeInput);
-
       alertClose.addEventListener("click", hideAlert);
 
-      // Raccourcis clavier : Espace (Play/Pause), M (Muet), Flèches Haut/Bas (Volume), Esc (Fermer visualiseur)
+      // Raccourcis clavier : Espace (Play/Pause), Esc (Fermer menu veille / modale / visualiseur)
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && vizOpen) {
-          e.preventDefault();
-          closeVisualizer();
-          return;
+        if (e.key === "Escape") {
+          if (sleepMenuOpen) {
+            e.preventDefault();
+            closeSleepMenu();
+            return;
+          }
+          if (exitModalOpen) {
+            e.preventDefault();
+            closeExitModal();
+            return;
+          }
+          if (vizOpen) {
+            e.preventDefault();
+            closeVisualizer();
+            return;
+          }
         }
 
         const tag = document.activeElement ? document.activeElement.tagName : "";
@@ -3794,17 +4078,6 @@
           if (tag === "BUTTON" || !currentStation) return;
           e.preventDefault();
           togglePlayPause();
-        } else if (e.key === "m" || e.key === "M") {
-          e.preventDefault();
-          toggleMute();
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          const next = Math.min(1, Math.round((volumeState.volume + 0.05) * 100) / 100);
-          applyVolume(next, false);
-        } else if (e.key === "ArrowDown") {
-          e.preventDefault();
-          const next = Math.max(0, Math.round((volumeState.volume - 0.05) * 100) / 100);
-          applyVolume(next, volumeState.muted);
         }
       });
 
