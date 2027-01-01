@@ -2853,13 +2853,14 @@
       }
 
       function syncHqUI() {
+        const vizHqActive = hqOnly || isHqStation(currentStation);
         if (hqChip) {
           hqChip.classList.toggle("active", hqOnly);
           hqChip.setAttribute("aria-pressed", String(hqOnly));
         }
         if (vizHqBtn) {
-          vizHqBtn.classList.toggle("active", hqOnly);
-          vizHqBtn.setAttribute("aria-pressed", String(hqOnly));
+          vizHqBtn.classList.toggle("active", vizHqActive);
+          vizHqBtn.setAttribute("aria-pressed", String(vizHqActive));
         }
       }
 
@@ -3410,6 +3411,7 @@
         const streamUrl = getStreamUrl(station);
         if (!streamUrl) {
           currentStation = station;
+          syncHqUI();
           playerTitle.textContent = station.name || "Station sans nom";
           if (isRandomAutoMode && triggerRandomAutoSkip("aucune URL de flux valide")) {
             return;
@@ -3423,6 +3425,7 @@
         if (!urlCheck.ok) {
           currentStation = station;
           currentStreamUrl = "";
+          syncHqUI();
           if (isRandomAutoMode && triggerRandomAutoSkip(urlCheck.reason)) {
             return;
           }
@@ -3445,6 +3448,7 @@
         }
         currentStation = station;
         currentStreamUrl = safeUrl;
+        syncHqUI();
         recordStationHistory(station);
         playPauseBtn.disabled = false;
         playerTitle.textContent = station.name || "Station sans nom";
@@ -4147,6 +4151,7 @@
         document.body.style.overflow = "hidden";
         updateVizDetails(currentStation);
         updateVizFavUI();
+        syncHqUI();
         updateSleepMenuUI();
         updateHistoryButtonState();
         ensureGuardState();
