@@ -281,7 +281,6 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       gap: 10px 16px;
     }
 
@@ -290,41 +289,6 @@
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
-    }
-
-    .https-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 0.82rem;
-      font-weight: 500;
-      color: var(--text-secondary);
-      cursor: pointer;
-      user-select: none;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
-      white-space: nowrap;
-    }
-
-    .https-toggle:hover {
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-
-    .https-toggle input {
-      accent-color: var(--success);
-      width: 14px;
-      height: 14px;
-      cursor: pointer;
-    }
-
-    .https-toggle.is-checked {
-      border-color: rgba(34, 197, 94, 0.45);
-      background: rgba(34, 197, 94, 0.1);
-      color: #86efac;
     }
 
     .chips-label {
@@ -928,6 +892,20 @@
       color: var(--danger);
     }
 
+    .cast-btn[hidden] {
+      display: none;
+    }
+
+    .cast-btn.connected {
+      color: var(--accent-hover);
+      background: var(--accent-soft);
+    }
+
+    .cast-btn.connected:hover {
+      color: #fff;
+      background: rgba(124, 92, 255, 0.28);
+    }
+
     /* Fullscreen Visualizer Overlay */
     .viz-overlay {
       position: fixed;
@@ -1362,11 +1340,6 @@
           <button type="button" class="chip" data-tag="classical">Classique</button>
           <button type="button" class="chip" data-tag="ambient">Ambient</button>
         </div>
-
-        <label class="https-toggle is-checked" id="httpsToggleLabel" title="Masquer les flux HTTP non chiffrés">
-          <input type="checkbox" id="httpsOnlyToggle" checked />
-          <span>HTTPS uniquement</span>
-        </label>
       </div>
     </section>
 
@@ -1447,6 +1420,14 @@
       </div>
 
       <div class="volume-control">
+        <button type="button" class="icon-btn cast-btn" id="castBtn" hidden aria-label="Diffuser sur un appareil Cast" title="Diffuser sur un appareil Cast">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 16.1A5 5 0 0 1 5.9 20" />
+            <path d="M2 12.05A9 9 0 0 1 9.95 20" />
+            <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
+            <line x1="2" y1="20" x2="2.01" y2="20" />
+          </svg>
+        </button>
         <button type="button" class="icon-btn" id="openVizBtn" disabled aria-label="Visualiseur plein écran" title="Visualiseur plein écran">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12h2" />
@@ -1573,7 +1554,6 @@
       const API_BASE = "https://de1.api.radio-browser.info/json";
       const STORAGE_FAVS = "onde_webradio_favorites_v1";
       const STORAGE_VOL = "onde_webradio_volume_v1";
-      const STORAGE_HTTPS = "onde_webradio_https_only_v1";
       const STORAGE_VIZ = "onde_webradio_viz_mode_v1";
       const LOAD_TIMEOUT_MS = 15000;
 
@@ -1588,8 +1568,6 @@
       const countrySelect = document.getElementById("countrySelect");
       const tagSelect = document.getElementById("tagSelect");
       const chips = Array.from(document.querySelectorAll(".chip"));
-      const httpsOnlyToggle = document.getElementById("httpsOnlyToggle");
-      const httpsToggleLabel = document.getElementById("httpsToggleLabel");
 
       const alertBanner = document.getElementById("alertBanner");
       const alertText = document.getElementById("alertText");
@@ -1614,6 +1592,7 @@
       const playPauseBtn = document.getElementById("playPauseBtn");
       const playIcon = document.getElementById("playIcon");
       const pauseIcon = document.getElementById("pauseIcon");
+      const castBtn = document.getElementById("castBtn");
       const openVizBtn = document.getElementById("openVizBtn");
       const muteBtn = document.getElementById("muteBtn");
       const volHighIcon = document.getElementById("volHighIcon");
@@ -1654,8 +1633,15 @@
       let activeAbortController = null;
       let similarAbortController = null;
       let favorites = loadFavorites();
-      let httpsOnly = loadHttpsOnly();
       let volumeState = loadVolume();
+
+      // Google Cast state
+      let castContext = null;
+      let castSession = null;
+      let remotePlayer = null;
+      let remotePlayerController = null;
+      let castConnected = false;
+      let castDeviceName = "";
 
       // Web Audio / Visualizer state
       let audioCtx = null;
@@ -1675,18 +1661,59 @@
       let vizHeight = 0;
 
       // Init state & UI
-      httpsOnlyToggle.checked = httpsOnly;
-      httpsToggleLabel.classList.toggle("is-checked", httpsOnly);
       applyVolume(volumeState.volume, volumeState.muted, false);
       setVizMode(vizMode, false);
       updateFavCount();
 
       // Storage helpers
+      function upgradeUrlToHttps(url) {
+        const trimmed = (url || "").trim();
+        if (/^http:\/\//i.test(trimmed)) {
+          return trimmed.replace(/^http:\/\//i, "https://");
+        }
+        return trimmed;
+      }
+
+      function upgradeFavoriteToHttps(station) {
+        if (!station || typeof station !== "object") return { station, changed: false };
+        const nextUrl = upgradeUrlToHttps(station.url);
+        const nextResolved = upgradeUrlToHttps(station.url_resolved);
+        const nextFavicon = upgradeUrlToHttps(station.favicon);
+        const changed =
+          nextUrl !== (station.url || "") ||
+          nextResolved !== (station.url_resolved || "") ||
+          nextFavicon !== (station.favicon || "");
+        if (!changed) return { station, changed: false };
+        return {
+          station: {
+            ...station,
+            url: nextUrl,
+            url_resolved: nextResolved,
+            favicon: /^https:\/\//i.test(nextFavicon) ? nextFavicon : "",
+          },
+          changed: true,
+        };
+      }
+
       function loadFavorites() {
         try {
           const raw = localStorage.getItem(STORAGE_FAVS);
           const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
+          if (!Array.isArray(parsed)) return [];
+          let upgradedAny = false;
+          const migrated = parsed.map((item) => {
+            const { station, changed } = upgradeFavoriteToHttps(item);
+            if (changed) upgradedAny = true;
+            return station;
+          });
+          if (upgradedAny) {
+            try {
+              localStorage.setItem(STORAGE_FAVS, JSON.stringify(migrated));
+            } catch {
+              // ignore storage errors
+            }
+          }
+          return migrated;
         } catch {
           return [];
         }
@@ -1726,24 +1753,6 @@
         }
       }
 
-      function loadHttpsOnly() {
-        try {
-          const raw = localStorage.getItem(STORAGE_HTTPS);
-          if (raw === null) return true;
-          return raw === "1";
-        } catch {
-          return true;
-        }
-      }
-
-      function saveHttpsOnly() {
-        try {
-          localStorage.setItem(STORAGE_HTTPS, httpsOnly ? "1" : "0");
-        } catch {
-          // ignore storage errors
-        }
-      }
-
       function loadVizMode() {
         try {
           const raw = localStorage.getItem(STORAGE_VIZ);
@@ -1762,7 +1771,7 @@
         }
       }
 
-      function applyVolume(volume, muted, persist = true) {
+      function applyVolume(volume, muted, persist = true, syncCast = true) {
         const v = Math.min(1, Math.max(0, Number(volume)));
         volumeState = { volume: v, muted: Boolean(muted) };
         [audioCors, audioPlain].forEach((el) => {
@@ -1773,15 +1782,29 @@
         vizVolumeSlider.value = String(volumeState.volume);
         updateVolumeUI();
         if (persist) saveVolume();
+        if (syncCast && castConnected && remotePlayer && remotePlayerController) {
+          if (Math.abs((remotePlayer.volumeLevel ?? v) - v) > 0.005) {
+            remotePlayer.volumeLevel = v;
+            remotePlayerController.setVolumeLevel();
+          }
+          if (Boolean(remotePlayer.isMuted) !== volumeState.muted) {
+            remotePlayerController.muteOrUnmute();
+          }
+        }
       }
 
-      // Stream URL helpers (prioritize url_resolved + strict HTTPS validation + deduplicate by name)
+      // Stream URL helpers (strict HTTPS-only + deduplicate by name)
       function isHttpsUrl(url) {
         return /^https:\/\//i.test((url || "").trim());
       }
 
       function isHttpUrl(url) {
         return /^http:\/\//i.test((url || "").trim());
+      }
+
+      function getHttpsLogoUrl(station) {
+        const faviconUrl = station && typeof station.favicon === "string" ? station.favicon.trim() : "";
+        return faviconUrl && isHttpsUrl(faviconUrl) ? faviconUrl : "";
       }
 
       function getStreamUrl(station) {
@@ -1809,14 +1832,11 @@
           return { ok: true, url: trimmed, reason: "" };
         }
         if (isHttpUrl(trimmed)) {
-          if (httpsOnly || window.location.protocol === "https:") {
-            return {
-              ok: false,
-              url: "",
-              reason: "Flux HTTP non chiffré bloqué (HTTPS uniquement / protection Mixed Content).",
-            };
-          }
-          return { ok: true, url: trimmed, reason: "" };
+          return {
+            ok: false,
+            url: "",
+            reason: "Flux HTTP non chiffré bloqué (100 % HTTPS).",
+          };
         }
         return {
           ok: false,
@@ -1826,12 +1846,12 @@
       }
 
       function getVisibleFavorites() {
-        return httpsOnly ? favorites.filter(isStationHttps) : favorites;
+        return favorites.filter(isStationHttps);
       }
 
       function getCurrentList() {
         if (currentTab === "favorites") return getVisibleFavorites();
-        return httpsOnly ? stations.filter(isStationHttps) : stations;
+        return stations.filter(isStationHttps);
       }
 
       function normalizeName(name) {
@@ -1843,26 +1863,23 @@
 
         for (const station of list) {
           const url = getStreamUrl(station);
-          if (!url) continue;
-          const https = isStationHttps(station);
-          if (httpsOnly && !https) continue;
+          if (!url || !isStationHttps(station)) continue;
 
           const key = normalizeName(station.name) || station.stationuuid;
           const existing = bestByName.get(key);
           if (!existing) {
-            bestByName.set(key, { station, https, bitrate: Number(station.bitrate) || 0, votes: Number(station.votes) || 0 });
+            bestByName.set(key, { station, bitrate: Number(station.bitrate) || 0, votes: Number(station.votes) || 0 });
             continue;
           }
 
           const bitrate = Number(station.bitrate) || 0;
           const votes = Number(station.votes) || 0;
           const isBetter =
-            (https && !existing.https) ||
-            (https === existing.https && bitrate > existing.bitrate) ||
-            (https === existing.https && bitrate === existing.bitrate && votes > existing.votes);
+            bitrate > existing.bitrate ||
+            (bitrate === existing.bitrate && votes > existing.votes);
 
           if (isBetter) {
-            bestByName.set(key, { station, https, bitrate, votes });
+            bestByName.set(key, { station, bitrate, votes });
           }
         }
 
@@ -1884,7 +1901,7 @@
             countrycode: station.countrycode,
             bitrate: station.bitrate,
             tags: station.tags,
-            favicon: station.favicon,
+            favicon: getHttpsLogoUrl(station),
             url: station.url,
             url_resolved: station.url_resolved,
           });
@@ -1933,8 +1950,8 @@
 
       function createStationArt(station, targetEl, fallbackSvg) {
         targetEl.innerHTML = "";
-        const faviconUrl = station && typeof station.favicon === "string" ? station.favicon.trim() : "";
-        if (faviconUrl && isHttpsUrl(faviconUrl)) {
+        const faviconUrl = getHttpsLogoUrl(station);
+        if (faviconUrl) {
           const img = document.createElement("img");
           img.src = faviconUrl;
           img.alt = "";
@@ -2152,6 +2169,16 @@
         // Update discovery row
         updateSimilarStations(station);
 
+        // If connected to a Google Cast session, send the HTTPS stream directly to the receiver
+        if (castConnected && castSession) {
+          resetAudioEl(audioCors);
+          resetAudioEl(audioPlain);
+          useGenerative = true;
+          updateVizBadge();
+          loadMediaOnCast(station, safeUrl);
+          return;
+        }
+
         // Reset both elements and try CORS first so Web Audio analyser works when allowed
         resetAudioEl(audioCors);
         resetAudioEl(audioPlain);
@@ -2201,6 +2228,22 @@
 
       function togglePlayPause() {
         if (!currentStation) return;
+        if (castConnected && castSession && remotePlayer && remotePlayerController) {
+          hideAlert();
+          if (!remotePlayer.isMediaLoaded) {
+            const safeUrl = currentStreamUrl || getStreamUrl(currentStation);
+            const check = sanitizeAudioUrl(safeUrl);
+            if (!check.ok) {
+              setPlayerState("error", "Flux HTTP bloqué");
+              showAlert(`La station « ${currentStation.name} » ne peut pas être diffusée : ${check.reason}`);
+              return;
+            }
+            loadMediaOnCast(currentStation, check.url);
+            return;
+          }
+          remotePlayerController.playOrPause();
+          return;
+        }
         if (activeAudio.paused) {
           hideAlert();
           const resumeCheck = sanitizeAudioUrl(activeAudio.getAttribute("src") || currentStreamUrl || getStreamUrl(currentStation));
@@ -2398,8 +2441,7 @@
           if (!cand || seen.has(cand.stationuuid)) continue;
           if (normalizeName(cand.name) === targetName) continue;
           const url = getStreamUrl(cand);
-          if (!url) continue;
-          if (httpsOnly && !isStationHttps(cand)) continue;
+          if (!url || !isStationHttps(cand)) continue;
 
           seen.add(cand.stationuuid);
           let score = 0;
@@ -2512,14 +2554,11 @@
         vizRandomBtn.disabled = list.length === 0;
 
         if (currentTab === "favorites") {
-          const hiddenCount = favorites.length - list.length;
           resultsInfo.textContent =
             list.length > 0
               ? `${list.length} station${list.length > 1 ? "s" : ""} en favori`
               : "Aucun favori";
-          resultsHint.textContent = hiddenCount > 0
-            ? `${hiddenCount} favori${hiddenCount > 1 ? "s" : ""} HTTP masqué${hiddenCount > 1 ? "s" : ""} (HTTPS uniquement)`
-            : "Sauvegardés localement sur cet appareil";
+          resultsHint.textContent = "Sauvegardés localement sur cet appareil";
         } else {
           resultsInfo.textContent =
             list.length > 0
@@ -2529,16 +2568,8 @@
         }
 
         if (list.length === 0) {
-          const hiddenFavs = currentTab === "favorites" && favorites.length > 0;
           resultsContainer.innerHTML = currentTab === "favorites"
-            ? hiddenFavs
-              ? `
-              <div class="state-box">
-                <h3>Aucun favori HTTPS</h3>
-                <p>Vos favoris existants utilisent HTTP et sont masqués car « HTTPS uniquement » est activé.</p>
-              </div>
-            `
-              : `
+            ? `
               <div class="state-box">
                 <h3>Aucun favori pour l'instant</h3>
                 <p>Cliquez sur le cœur à côté d'une station dans l'onglet Explorer pour la retrouver ici à tout moment.</p>
@@ -2901,18 +2932,219 @@
         }
       }
 
+      // Google Cast Sender SDK integration
+      function guessStreamContentType(url) {
+        const clean = (url || "").split("?")[0].toLowerCase();
+        if (clean.endsWith(".m3u8")) return "application/x-mpegurl";
+        if (clean.endsWith(".aac") || clean.endsWith(".m4a")) return "audio/aac";
+        if (clean.endsWith(".ogg") || clean.endsWith(".oga")) return "audio/ogg";
+        if (clean.endsWith(".flac")) return "audio/flac";
+        return "audio/mpeg";
+      }
+
+      function updateCastButtonUI(castState) {
+        if (!window.cast || !window.cast.framework) {
+          castBtn.hidden = true;
+          castBtn.classList.remove("connected");
+          return;
+        }
+        const CastState = window.cast.framework.CastState;
+        const available = castState !== CastState.NO_DEVICES_AVAILABLE;
+        const connected = castState === CastState.CONNECTED;
+        castBtn.hidden = !available;
+        castBtn.classList.toggle("connected", connected);
+        castBtn.title = connected
+          ? `Connecté à ${castDeviceName || "Cast"} — gérer la diffusion`
+          : "Diffuser sur un appareil Cast";
+        castBtn.setAttribute("aria-label", castBtn.title);
+      }
+
+      function syncPlayerFromCast() {
+        if (!castConnected || !remotePlayer) return;
+        const deviceLabel = castDeviceName || "Cast";
+        const state = remotePlayer.playerState;
+        const MediaPlayerState = window.chrome && window.chrome.cast && window.chrome.cast.media
+          ? window.chrome.cast.media.PlayerState
+          : null;
+
+        if (!remotePlayer.isMediaLoaded) {
+          setPlayerState("paused", `Connecté à ${deviceLabel}`);
+          return;
+        }
+
+        if (MediaPlayerState && state === MediaPlayerState.BUFFERING) {
+          setPlayerState("loading", `Chargement sur ${deviceLabel}…`);
+        } else if (remotePlayer.isPaused || (MediaPlayerState && state === MediaPlayerState.PAUSED)) {
+          setPlayerState("paused", `En pause sur ${deviceLabel}`);
+        } else if (MediaPlayerState && state === MediaPlayerState.PLAYING) {
+          setPlayerState("playing", `En direct sur ${deviceLabel}`);
+        } else if (MediaPlayerState && state === MediaPlayerState.IDLE) {
+          setPlayerState("paused", `Connecté à ${deviceLabel}`);
+        }
+      }
+
+      function loadMediaOnCast(station, safeUrl) {
+        if (!castSession || !window.chrome || !window.chrome.cast || !window.chrome.cast.media) return;
+        if (!isHttpsUrl(safeUrl)) {
+          setPlayerState("error", "Flux HTTP bloqué");
+          showAlert("Google Cast nécessite une URL de flux en HTTPS.");
+          return;
+        }
+
+        const deviceLabel = castDeviceName || "Cast";
+        setPlayerState("loading", `Envoi vers ${deviceLabel}…`);
+
+        const contentType = guessStreamContentType(safeUrl);
+        const mediaInfo = new window.chrome.cast.media.MediaInfo(safeUrl, contentType);
+        mediaInfo.streamType = window.chrome.cast.media.StreamType.LIVE;
+
+        const metadata = new window.chrome.cast.media.MusicTrackMediaMetadata();
+        metadata.title = station.name || "Station sans nom";
+        metadata.subtitle = [station.country, formatBitrate(station.bitrate)].filter(Boolean).join(" • ") || "En direct";
+        const logoUrl = getHttpsLogoUrl(station);
+        if (logoUrl) {
+          metadata.images = [new window.chrome.cast.Image(logoUrl)];
+        }
+        mediaInfo.metadata = metadata;
+
+        const request = new window.chrome.cast.media.LoadRequest(mediaInfo);
+        request.autoplay = true;
+
+        castSession.loadMedia(request).then(
+          () => {
+            if (!castConnected) return;
+            syncPlayerFromCast();
+          },
+          (err) => {
+            if (!castConnected) return;
+            setPlayerState("error", "Erreur de diffusion Cast");
+            const code = err && typeof err === "string" ? ` (${err})` : "";
+            showAlert(`Impossible de diffuser « ${station.name} » sur ${deviceLabel}${code}.`);
+          }
+        );
+      }
+
+      function handleCastSessionActive(session) {
+        castSession = session;
+        castConnected = true;
+        castDeviceName = (session && session.getCastDevice && session.getCastDevice().friendlyName) || "Cast";
+
+        // Stop local audio so it does not double-play
+        clearLoadTimeout();
+        resetAudioEl(audioCors);
+        resetAudioEl(audioPlain);
+        useGenerative = true;
+        updateVizBadge();
+        updateCastButtonUI(window.cast.framework.CastState.CONNECTED);
+
+        if (remotePlayer) {
+          applyVolume(
+            typeof remotePlayer.volumeLevel === "number" ? remotePlayer.volumeLevel : volumeState.volume,
+            Boolean(remotePlayer.isMuted),
+            false,
+            false
+          );
+        }
+
+        if (currentStation && currentStreamUrl && isHttpsUrl(currentStreamUrl)) {
+          loadMediaOnCast(currentStation, currentStreamUrl);
+        } else {
+          syncPlayerFromCast();
+        }
+      }
+
+      function handleCastSessionEnded() {
+        castSession = null;
+        castConnected = false;
+        castDeviceName = "";
+        updateCastButtonUI(castContext ? castContext.getCastState() : window.cast.framework.CastState.NOT_CONNECTED);
+        if (currentStation) {
+          setPlayerState("paused", "Diffusion Cast terminée");
+        }
+      }
+
+      function initGoogleCast() {
+        if (!window.cast || !window.cast.framework || !window.chrome || !window.chrome.cast || castContext) return;
+
+        castContext = window.cast.framework.CastContext.getInstance();
+        castContext.setOptions({
+          receiverApplicationId: window.chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+          autoJoinPolicy: window.chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED,
+        });
+
+        remotePlayer = new window.cast.framework.RemotePlayer();
+        remotePlayerController = new window.cast.framework.RemotePlayerController(remotePlayer);
+
+        const RPCEventType = window.cast.framework.RemotePlayerEventType;
+        remotePlayerController.addEventListener(RPCEventType.IS_PAUSED_CHANGED, () => {
+          if (castConnected) syncPlayerFromCast();
+        });
+        remotePlayerController.addEventListener(RPCEventType.PLAYER_STATE_CHANGED, () => {
+          if (castConnected) syncPlayerFromCast();
+        });
+        remotePlayerController.addEventListener(RPCEventType.IS_MEDIA_LOADED_CHANGED, () => {
+          if (castConnected) syncPlayerFromCast();
+        });
+        remotePlayerController.addEventListener(RPCEventType.VOLUME_LEVEL_CHANGED, () => {
+          if (castConnected && remotePlayer && typeof remotePlayer.volumeLevel === "number") {
+            applyVolume(remotePlayer.volumeLevel, Boolean(remotePlayer.isMuted), true, false);
+          }
+        });
+        remotePlayerController.addEventListener(RPCEventType.IS_MUTED_CHANGED, () => {
+          if (castConnected && remotePlayer) {
+            applyVolume(volumeState.volume, Boolean(remotePlayer.isMuted), true, false);
+          }
+        });
+
+        castContext.addEventListener(
+          window.cast.framework.CastContextEventType.CAST_STATE_CHANGED,
+          (event) => updateCastButtonUI(event.castState)
+        );
+
+        castContext.addEventListener(
+          window.cast.framework.CastContextEventType.SESSION_STATE_CHANGED,
+          (event) => {
+            const SessionState = window.cast.framework.SessionState;
+            if (
+              event.sessionState === SessionState.SESSION_STARTED ||
+              event.sessionState === SessionState.SESSION_RESUMED
+            ) {
+              handleCastSessionActive(castContext.getCurrentSession());
+            } else if (event.sessionState === SessionState.SESSION_ENDED) {
+              handleCastSessionEnded();
+            }
+          }
+        );
+
+        updateCastButtonUI(castContext.getCastState());
+        const existingSession = castContext.getCurrentSession();
+        if (existingSession) {
+          handleCastSessionActive(existingSession);
+        }
+      }
+
+      window.__onGCastApiAvailable = (isAvailable) => {
+        if (isAvailable) {
+          initGoogleCast();
+        }
+      };
+
+      if (window.cast && window.cast.framework) {
+        initGoogleCast();
+      }
+
+      castBtn.addEventListener("click", () => {
+        if (!castContext) return;
+        castContext.requestSession().catch((err) => {
+          if (err && err !== "cancel") {
+            console.warn("Google Cast session error:", err);
+          }
+        });
+      });
+
       // Events
       tabExplore.addEventListener("click", () => switchTab("explore"));
       tabFavorites.addEventListener("click", () => switchTab("favorites"));
-
-      httpsOnlyToggle.addEventListener("change", () => {
-        httpsOnly = httpsOnlyToggle.checked;
-        httpsToggleLabel.classList.toggle("is-checked", httpsOnly);
-        saveHttpsOnly();
-        stations = processStations(rawStations);
-        renderStations();
-        if (currentStation) updateSimilarStations(currentStation);
-      });
 
       randomBtn.addEventListener("click", playRandomStation);
       vizRandomBtn.addEventListener("click", playRandomStation);
@@ -3024,5 +3256,6 @@
       }
     })();
   </script>
+  <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async></script>
 </body>
 </html>
