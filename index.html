@@ -1844,12 +1844,15 @@
       let sleepFadeFactor = 1;
 
       // Google Cast state
+      const CAST_LOAD_TIMEOUT_MS = 8000;
       let castContext = null;
       let castSession = null;
       let remotePlayer = null;
       let remotePlayerController = null;
       let castConnected = false;
       let castDeviceName = "";
+      let castLoadTimeoutId = null;
+      let castLoadToken = 0;
 
       // Web Audio / Visualizer state
       let audioCtx = null;
@@ -2154,13 +2157,15 @@
           userPaused = true;
           cancelReconnect(true);
           clearLoadTimeout();
-          if (castConnected && remotePlayer && remotePlayerController && !remotePlayer.isPaused) {
-            remotePlayerController.playOrPause();
+          if (castConnected || getActiveCastSession()) {
+            pauseCastPlayback("Veille activée — lecture arrêtée");
           }
           audioCors.pause();
           audioPlain.pause();
           resetSleepTimer();
-          setPlayerState("paused", "Veille activée — lecture arrêtée");
+          if (!(castConnected || getActiveCastSession())) {
+            setPlayerState("paused", "Veille activée — lecture arrêtée");
+          }
           return;
         }
 
@@ -2296,7 +2301,14 @@
             if (currentStation) {
               userPaused = true;
               cancelReconnect(true);
+              cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
               clearLoadTimeout();
+              clearCastLoadTimeout();
+              castLoadToken++;
+              if (castConnected || getActiveCastSession()) {
+                pauseCastPlayback("Arrêté");
+                return;
+              }
               activeAudio.pause();
               setPlayerState("paused", "Arrêté");
             }
@@ -2581,6 +2593,8 @@
         if (!isRandomAutoMode || userPaused) return false;
 
         clearLoadTimeout();
+        clearCastLoadTimeout();
+        castLoadToken++;
         cancelReconnect(true);
 
         if (currentStation && currentStation.stationuuid) {
@@ -2873,6 +2887,8 @@
         const { isRandom = false, randomSource = null, keepRandomRetries = false } = options;
         hideAlert();
         clearLoadTimeout();
+        clearCastLoadTimeout();
+        castLoadToken++;
         cancelReconnect(true);
         cancelRandomAutoSkip({ resetMode: !isRandom, resetRetries: !keepRandomRetries });
         if (isRandom) {
@@ -2928,12 +2944,15 @@
         updateMediaSessionMetadata(station);
 
         // If connected to a Google Cast session, send the HTTPS stream directly to the receiver
-        if (castConnected && castSession) {
+        const activeCastSession = castConnected ? getActiveCastSession() : null;
+        if (activeCastSession) {
           resetAudioEl(audioCors);
           resetAudioEl(audioPlain);
           useGenerative = true;
           loadMediaOnCast(station, safeUrl);
           return;
+        } else if (castConnected) {
+          handleCastSessionEnded();
         }
 
         // Reset both elements and try CORS first so Web Audio analyser works when allowed
@@ -2991,9 +3010,39 @@
 
       function togglePlayPause() {
         if (!currentStation) return;
-        if (castConnected && castSession && remotePlayer && remotePlayerController) {
+        const activeCast = getActiveCastSession();
+        if (castConnected || activeCast) {
+          if (!activeCast) {
+            handleCastSessionEnded();
+            showAlert("La session Cast a été interrompue.");
+            return;
+          }
           hideAlert();
-          if (!remotePlayer.isMediaLoaded) {
+          const deviceLabel = castDeviceName || "Cast";
+          const mediaSession = typeof activeCast.getMediaSession === "function" ? activeCast.getMediaSession() : null;
+          const MediaPlayerState = window.chrome && window.chrome.cast && window.chrome.cast.media
+            ? window.chrome.cast.media.PlayerState
+            : null;
+          const mediaState = mediaSession
+            ? mediaSession.playerState
+            : (remotePlayer ? remotePlayer.playerState : null);
+          const isCastPlaying = Boolean(
+            !userPaused &&
+            mediaSession &&
+            MediaPlayerState &&
+            (mediaState === MediaPlayerState.PLAYING || mediaState === MediaPlayerState.BUFFERING)
+          );
+          const isCastLoading = playerBar.dataset.state === "loading" && castLoadTimeoutId !== null;
+
+          if (isCastPlaying || isCastLoading) {
+            userPaused = true;
+            cancelReconnect(true);
+            cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
+            clearLoadTimeout();
+            pauseCastPlayback(`En pause sur ${deviceLabel}`);
+          } else {
+            userPaused = false;
+            cancelReconnect(true);
             const safeUrl = currentStreamUrl || getStreamUrl(currentStation);
             const check = sanitizeAudioUrl(safeUrl);
             if (!check.ok) {
@@ -3002,9 +3051,7 @@
               return;
             }
             loadMediaOnCast(currentStation, check.url);
-            return;
           }
-          remotePlayerController.playOrPause();
           return;
         }
         if (activeAudio.paused) {
@@ -3064,6 +3111,8 @@
           return;
         }
         clearLoadTimeout();
+        clearCastLoadTimeout();
+        castLoadToken++;
         cancelReconnect(true);
         audioCors.pause();
         audioPlain.pause();
@@ -3293,12 +3342,15 @@
               const data = await response.json();
               if (!Array.isArray(data) || data.length === 0) continue;
 
+              const isCastActive = Boolean(getActiveCastSession());
               const candidates = data.filter((station) => {
                 if (!station || !station.stationuuid) return false;
                 if (currentUuid && station.stationuuid === currentUuid) return false;
                 if (failedRandomUuids.has(station.stationuuid)) return false;
                 if (!hasUsableCheckStatus(station)) return false;
-                if (!getStreamUrl(station) || !isStationHttps(station)) return false;
+                const url = getStreamUrl(station);
+                if (!url || !isStationHttps(station)) return false;
+                if (isCastActive && isHlsStreamUrl(url, station)) return false;
                 if (isExcludedTalkOrNewsStation(station)) return false;
                 return true;
               });
@@ -3341,6 +3393,12 @@
         if (list.length === 0) return;
 
         let pool = list.filter((s) => !failedRandomUuids.has(s.stationuuid));
+        if (getActiveCastSession()) {
+          const nonHlsPool = pool.filter((s) => !isHlsStreamUrl(getStreamUrl(s), s));
+          if (nonHlsPool.length > 0) {
+            pool = nonHlsPool;
+          }
+        }
         if (currentStation && pool.length > 1) {
           pool = pool.filter((s) => s.stationuuid !== currentStation.stationuuid);
         }
@@ -4075,13 +4133,129 @@
       }
 
       // Google Cast Sender SDK integration
-      function guessStreamContentType(url) {
+      function isHlsStreamUrl(url, station) {
+        const lowerUrl = (url || "").toLowerCase();
+        if (lowerUrl.includes(".m3u8") || lowerUrl.includes("hls")) return true;
+        if (station && Number(station.hls) === 1) return true;
+        const meta = station ? `${station.codec || ""} ${station.name || ""} ${station.tags || ""}`.toLowerCase() : "";
+        return /\(hls\)|\bhls\b/.test(meta);
+      }
+
+      function guessStreamContentType(url, station) {
+        if (isHlsStreamUrl(url, station)) return "application/x-mpegurl";
         const clean = (url || "").split("?")[0].toLowerCase();
-        if (clean.endsWith(".m3u8")) return "application/x-mpegurl";
-        if (clean.endsWith(".aac") || clean.endsWith(".m4a")) return "audio/aac";
+        if (clean.endsWith(".aac") || clean.endsWith(".m4a") || clean.includes(".aac")) return "audio/aac";
         if (clean.endsWith(".ogg") || clean.endsWith(".oga")) return "audio/ogg";
         if (clean.endsWith(".flac")) return "audio/flac";
         return "audio/mpeg";
+      }
+
+      function clearCastLoadTimeout() {
+        if (castLoadTimeoutId !== null) {
+          clearTimeout(castLoadTimeoutId);
+          castLoadTimeoutId = null;
+        }
+      }
+
+      function getActiveCastSession() {
+        if (!window.cast || !window.cast.framework) return null;
+        try {
+          const ctx = castContext || window.cast.framework.CastContext.getInstance();
+          const session = ctx ? ctx.getCurrentSession() : null;
+          if (session) {
+            castSession = session;
+            castConnected = true;
+            const friendlyName = session.getCastDevice && session.getCastDevice().friendlyName;
+            if (friendlyName) castDeviceName = friendlyName;
+          }
+          return session;
+        } catch {
+          return null;
+        }
+      }
+
+      function stopCastMedia(session, deviceLabel, statusMessage) {
+        const stopMsg = statusMessage || `En pause sur ${deviceLabel}`;
+        const mediaSession = session && typeof session.getMediaSession === "function"
+          ? session.getMediaSession()
+          : null;
+        if (
+          mediaSession &&
+          typeof mediaSession.stop === "function" &&
+          window.chrome &&
+          window.chrome.cast &&
+          window.chrome.cast.media
+        ) {
+          try {
+            const stopReq = new window.chrome.cast.media.StopRequest();
+            mediaSession.stop(
+              stopReq,
+              () => {
+                setPlayerState("paused", stopMsg);
+              },
+              () => {
+                if (remotePlayerController && typeof remotePlayerController.stop === "function") {
+                  try { remotePlayerController.stop(); } catch {}
+                }
+                setPlayerState("paused", stopMsg);
+              }
+            );
+            return;
+          } catch {
+            // Fallback below
+          }
+        }
+        if (remotePlayerController && typeof remotePlayerController.stop === "function") {
+          try { remotePlayerController.stop(); } catch {}
+        }
+        setPlayerState("paused", stopMsg);
+      }
+
+      function pauseCastPlayback(statusMessage) {
+        clearCastLoadTimeout();
+        castLoadToken++;
+        const session = getActiveCastSession();
+        if (!session) {
+          handleCastSessionEnded();
+          return;
+        }
+        const deviceLabel = castDeviceName || "Cast";
+        const targetMsg = statusMessage || `En pause sur ${deviceLabel}`;
+        const mediaSession = typeof session.getMediaSession === "function" ? session.getMediaSession() : null;
+
+        if (!mediaSession) {
+          if (remotePlayerController && typeof remotePlayerController.stop === "function") {
+            try { remotePlayerController.stop(); } catch {}
+          }
+          setPlayerState("paused", targetMsg);
+          return;
+        }
+
+        if (
+          typeof mediaSession.pause === "function" &&
+          window.chrome &&
+          window.chrome.cast &&
+          window.chrome.cast.media
+        ) {
+          try {
+            const pauseReq = new window.chrome.cast.media.PauseRequest();
+            mediaSession.pause(
+              pauseReq,
+              () => {
+                setPlayerState("paused", targetMsg);
+              },
+              (err) => {
+                console.warn("Google Cast pause() rejected, falling back to stop():", err);
+                stopCastMedia(session, deviceLabel, targetMsg);
+              }
+            );
+            return;
+          } catch (err) {
+            console.warn("Google Cast pause() threw, falling back to stop():", err);
+          }
+        }
+
+        stopCastMedia(session, deviceLabel, targetMsg);
       }
 
       function updateCastButtonUI(castState) {
@@ -4115,6 +4289,15 @@
           ? window.chrome.cast.media.PlayerState
           : null;
 
+        // Avoid overriding "Envoi vers ..." while a loadMedia() request is still in flight
+        if (castLoadTimeoutId !== null) {
+          if (MediaPlayerState && state === MediaPlayerState.PLAYING) {
+            clearCastLoadTimeout();
+            setPlayerState("playing", `En direct sur ${deviceLabel}`);
+          }
+          return;
+        }
+
         if (!remotePlayer.isMediaLoaded) {
           setPlayerState("paused", `Connecté à ${deviceLabel}`);
           return;
@@ -4132,17 +4315,30 @@
       }
 
       function loadMediaOnCast(station, safeUrl) {
-        if (!castSession || !window.chrome || !window.chrome.cast || !window.chrome.cast.media) return;
+        const session = getActiveCastSession();
+        if (!session || !window.chrome || !window.chrome.cast || !window.chrome.cast.media) {
+          handleCastSessionEnded();
+          setPlayerState("error", "Session Cast interrompue");
+          showAlert("Aucune session Google Cast active. Veuillez vous reconnecter à l'appareil Cast.");
+          return;
+        }
         if (!isHttpsUrl(safeUrl)) {
+          if (isRandomAutoMode && triggerRandomAutoSkip("flux HTTP non compatible Cast")) {
+            return;
+          }
           setPlayerState("error", "Flux HTTP bloqué");
           showAlert("Google Cast nécessite une URL de flux en HTTPS.");
           return;
         }
 
+        clearCastLoadTimeout();
+        const token = ++castLoadToken;
+        let settled = false;
+
         const deviceLabel = castDeviceName || "Cast";
         setPlayerState("loading", `Envoi vers ${deviceLabel}…`);
 
-        const contentType = guessStreamContentType(safeUrl);
+        const contentType = guessStreamContentType(safeUrl, station);
         const mediaInfo = new window.chrome.cast.media.MediaInfo(safeUrl, contentType);
         mediaInfo.streamType = window.chrome.cast.media.StreamType.LIVE;
 
@@ -4161,18 +4357,52 @@
         const request = new window.chrome.cast.media.LoadRequest(mediaInfo);
         request.autoplay = true;
 
-        castSession.loadMedia(request).then(
-          () => {
-            if (!castConnected) return;
-            syncPlayerFromCast();
-          },
-          (err) => {
-            if (!castConnected) return;
-            setPlayerState("error", "Erreur de diffusion Cast");
-            const code = err && typeof err === "string" ? ` (${err})` : "";
-            showAlert(`Impossible de diffuser « ${station.name} » sur ${deviceLabel}${code}.`);
+        const handleLoadFailure = (reason, alertMessage) => {
+          if (settled || token !== castLoadToken) return;
+          settled = true;
+          clearCastLoadTimeout();
+          if (isRandomAutoMode && !userPaused && triggerRandomAutoSkip(reason)) {
+            return;
           }
-        );
+          setPlayerState("error", reason === "délai Cast dépassé" ? "Délai Cast dépassé" : "Erreur de diffusion Cast");
+          showAlert(alertMessage);
+        };
+
+        castLoadTimeoutId = setTimeout(() => {
+          const secs = Math.round(CAST_LOAD_TIMEOUT_MS / 1000);
+          handleLoadFailure(
+            "délai Cast dépassé",
+            `La diffusion de « ${station.name} » sur ${deviceLabel} a expiré après ${secs} s.`
+          );
+        }, CAST_LOAD_TIMEOUT_MS);
+
+        try {
+          const loadPromise = session.loadMedia(request);
+          if (loadPromise && typeof loadPromise.then === "function") {
+            loadPromise.then(
+              () => {
+                if (settled || token !== castLoadToken) return;
+                settled = true;
+                clearCastLoadTimeout();
+                if (!getActiveCastSession()) return;
+                syncPlayerFromCast();
+              },
+              (err) => {
+                const code = err && typeof err === "string" ? ` (${err})` : "";
+                handleLoadFailure(
+                  `erreur Cast${code}`,
+                  `Impossible de diffuser « ${station.name} » sur ${deviceLabel}${code}.`
+                );
+              }
+            );
+          }
+        } catch (err) {
+          const msg = err && err.message ? ` (${err.message})` : "";
+          handleLoadFailure(
+            `erreur Cast${msg}`,
+            `Impossible de diffuser « ${station.name} » sur ${deviceLabel}${msg}.`
+          );
+        }
       }
 
       function handleCastSessionActive(session) {
@@ -4182,6 +4412,8 @@
 
         // Stop local audio so it does not double-play
         clearLoadTimeout();
+        clearCastLoadTimeout();
+        castLoadToken++;
         cancelReconnect(true);
         resetAudioEl(audioCors);
         resetAudioEl(audioPlain);
@@ -4196,6 +4428,8 @@
       }
 
       function handleCastSessionEnded() {
+        clearCastLoadTimeout();
+        castLoadToken++;
         castSession = null;
         castConnected = false;
         castDeviceName = "";
@@ -4350,12 +4584,14 @@
         cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
         clearLoadTimeout();
         resetSleepTimer();
-        if (castConnected && remotePlayer && remotePlayerController && !remotePlayer.isPaused) {
-          remotePlayerController.playOrPause();
+        if (castConnected || getActiveCastSession()) {
+          pauseCastPlayback("Diffusion arrêtée");
         }
         audioCors.pause();
         audioPlain.pause();
-        setPlayerState("paused", "Diffusion arrêtée");
+        if (!(castConnected || getActiveCastSession())) {
+          setPlayerState("paused", "Diffusion arrêtée");
+        }
       });
 
       // Sleep timer menu events
