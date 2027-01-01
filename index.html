@@ -1507,7 +1507,7 @@
       <div class="viz-modes-wrap">
         <div class="viz-modes" role="tablist" aria-label="Style du visualiseur">
           <button type="button" class="viz-mode-btn active" data-viz="bars" role="tab" aria-selected="true">Barres</button>
-          <button type="button" class="viz-mode-btn" data-viz="wave" role="tab" aria-selected="false">Oscilloscope</button>
+          <button type="button" class="viz-mode-btn" data-viz="globe" role="tab" aria-selected="false">Globe</button>
           <button type="button" class="viz-mode-btn" data-viz="waves" role="tab" aria-selected="false">Vagues</button>
         </div>
       </div>
@@ -1603,6 +1603,8 @@
   <audio id="audioCors" preload="none" crossorigin="anonymous"></audio>
   <audio id="audioPlain" preload="none"></audio>
 
+  <script src="./vendor/d3-geo.min.js"></script>
+  <script src="./vendor/topojson-client.min.js"></script>
   <script>
     (() => {
       const API_BASE = "https://de1.api.radio-browser.info/json";
@@ -1715,6 +1717,53 @@
       let vizBarPeaks = new Float32Array(64);
       let vizWidth = 0;
       let vizHeight = 0;
+
+      // Globe visualizer state (lazy-loaded local TopoJSON + d3-geo)
+      let globeDataState = "idle"; // "idle" | "loading" | "ready" | "error"
+      let globeCountries = null;
+      let globeBorders = null;
+      let globeGraticule = null;
+      let globeCountryById = new Map();
+      let globeProjection = null;
+      let globePath = null;
+      let globeRot = [-2.2, -46.6];
+      let globeTargetRot = [-2.2, -46.6];
+      let globeTargetCoord = null; // [lon, lat]
+      let globeTargetIsoNum = null;
+      let globeBassLevel = 0;
+      let globeLastFrameMs = 0;
+      let globePulsePhase = 0;
+
+      // Compact ISO-3166-1 alpha-2 -> [numericId in countries-110m.json, lat, lon]
+      const COUNTRY_MAP = {
+        AF:["004",33.9,67.7],AL:["008",41.1,20.2],DZ:["012",28.0,1.7],AR:["032",-34.6,-58.4],
+        AM:["051",40.1,44.5],AU:["036",-25.3,133.8],AT:["040",47.5,14.6],AZ:["031",40.4,49.9],
+        BD:["050",23.7,90.4],BY:["112",53.7,28.0],BE:["056",50.5,4.5],BO:["068",-16.3,-63.6],
+        BA:["070",43.9,17.7],BR:["076",-14.2,-51.9],BG:["100",42.7,25.5],CM:["120",7.4,12.4],
+        CA:["124",56.1,-106.3],CL:["152",-33.4,-70.7],CN:["156",35.9,104.2],CO:["170",4.6,-74.3],
+        CR:["188",9.9,-84.1],HR:["191",45.1,15.2],CU:["192",21.5,-77.8],CY:["196",35.1,33.4],
+        CZ:["203",49.8,15.5],DK:["208",56.3,9.5],DO:["214",18.7,-70.2],EC:["218",-1.8,-78.2],
+        EG:["818",26.8,30.8],SV:["222",13.8,-88.9],EE:["233",58.6,25.0],ET:["231",9.1,40.5],
+        FI:["246",61.9,25.7],FR:["250",46.6,2.2],GE:["268",42.3,43.4],DE:["276",51.2,10.5],
+        GH:["288",7.9,-1.0],GR:["300",39.1,21.8],GT:["320",15.8,-90.2],HK:["",22.3,114.2],
+        HU:["348",47.2,19.5],IS:["352",64.9,-19.0],IN:["356",20.6,79.0],ID:["360",-2.5,118.0],
+        IR:["364",32.4,53.7],IQ:["368",33.2,43.7],IE:["372",53.4,-8.2],IL:["376",31.0,34.9],
+        IT:["380",41.9,12.6],CI:["384",7.5,-5.5],JM:["388",18.1,-77.3],JP:["392",36.2,138.3],
+        JO:["400",30.6,36.2],KZ:["398",48.0,66.9],KE:["404",-0.0,37.9],KR:["410",35.9,127.8],
+        KW:["414",29.3,47.5],LV:["428",56.9,24.6],LB:["422",33.9,35.9],LT:["440",55.2,23.9],
+        LU:["442",49.8,6.1],MY:["458",4.2,101.9],MT:["",35.9,14.4],MX:["484",23.6,-102.6],
+        MD:["498",47.4,28.4],MC:["",43.7,7.4],MA:["504",31.8,-7.1],NP:["524",28.4,84.1],
+        NL:["528",52.1,5.3],NZ:["554",-40.9,174.9],NG:["566",9.1,8.7],NO:["578",60.5,8.5],
+        PK:["586",30.4,69.3],PA:["591",8.5,-80.8],PY:["600",-23.4,-58.4],PE:["604",-9.2,-75.0],
+        PH:["608",12.9,121.8],PL:["616",51.9,19.1],PT:["620",39.4,-8.2],PR:["630",18.2,-66.6],
+        QA:["634",25.4,51.2],RO:["642",45.9,25.0],RU:["643",55.8,37.6],SA:["682",23.9,45.1],
+        SN:["686",14.5,-14.5],RS:["688",44.0,21.0],SG:["",1.35,103.8],SK:["703",48.7,19.7],
+        SI:["705",46.2,14.9],ZA:["710",-30.6,22.9],ES:["724",40.5,-3.7],LK:["144",7.9,80.8],
+        SE:["752",60.1,18.6],CH:["756",46.8,8.2],TW:["158",23.7,121.0],TH:["764",15.9,100.9],
+        TN:["788",33.9,9.5],TR:["792",39.0,35.2],UA:["804",48.4,31.2],AE:["784",23.4,53.8],
+        GB:["826",55.4,-3.4],US:["840",39.8,-98.6],UY:["858",-32.5,-55.8],UZ:["860",41.4,64.6],
+        VE:["862",6.4,-66.6],VN:["704",14.1,108.3],
+      };
 
       // Centralized History & Android Back gesture state
       const EXIT_GUARD_WINDOW_MS = 2000;
@@ -1899,7 +1948,8 @@
       function loadVizMode() {
         try {
           const raw = localStorage.getItem(STORAGE_VIZ);
-          if (raw === "bars" || raw === "wave" || raw === "waves") return raw;
+          if (raw === "bars" || raw === "globe" || raw === "waves") return raw;
+          if (raw === "wave") return "globe";
           if (raw === "ring") return "waves";
         } catch {
           // ignore
@@ -2150,6 +2200,8 @@
             name: station.name,
             country: station.country,
             countrycode: station.countrycode,
+            geo_lat: Number.isFinite(Number(station.geo_lat)) ? Number(station.geo_lat) : null,
+            geo_long: Number.isFinite(Number(station.geo_long)) ? Number(station.geo_long) : null,
             bitrate: station.bitrate,
             tags: station.tags,
             favicon: getHttpsLogoUrl(station),
@@ -2175,10 +2227,13 @@
       function updateVizDetails(station) {
         if (!station) {
           vizDetails.textContent = "";
+          globeTargetCoord = null;
+          globeTargetIsoNum = null;
           return;
         }
         const parts = [station.country || station.countrycode || "International", formatBitrate(station.bitrate)];
         vizDetails.textContent = parts.filter(Boolean).join(" • ");
+        updateGlobeTarget(station);
       }
 
       function updateFavCount() {
@@ -2860,6 +2915,10 @@
           btn.classList.toggle("active", active);
           btn.setAttribute("aria-selected", String(active));
         });
+        if (mode === "globe") {
+          ensureGlobeData();
+          updateGlobeTarget(currentStation);
+        }
         if (persist) saveVizMode();
       }
 
@@ -2885,6 +2944,9 @@
         updateVizFavUI();
         pushHistoryView("player");
         resizeVizCanvas();
+        if (vizMode === "globe") {
+          ensureGlobeData();
+        }
         if (usingCors && audioCtx && audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
         }
@@ -2976,8 +3038,8 @@
 
           if (vizMode === "bars") {
             drawBars(activeFreq, w, h);
-          } else if (vizMode === "wave") {
-            drawWave(activeWave, w, h);
+          } else if (vizMode === "globe") {
+            drawGlobe(activeFreq, w, h, now, isPlaying);
           } else {
             drawWaves(activeFreq, activeWave, w, h, t, isPlaying);
           }
@@ -3023,35 +3085,251 @@
         }
       }
 
-      function drawWave(data, w, h) {
-        const midY = h * 0.5;
-        const amp = h * 0.34;
-        const grad = vizCtx.createLinearGradient(0, 0, w, 0);
-        grad.addColorStop(0, "#D97706");
-        grad.addColorStop(0.5, "#FBBF24");
-        grad.addColorStop(1, "#F59E0B");
-
-        vizCtx.save();
-        vizCtx.lineCap = "round";
-        vizCtx.lineJoin = "round";
-
-        // Outer glow stroke
-        vizCtx.strokeStyle = grad;
-        vizCtx.shadowColor = "rgba(245, 158, 11, 0.55)";
-        vizCtx.shadowBlur = 18;
-        vizCtx.lineWidth = 3.5;
-
-        vizCtx.beginPath();
-        const slice = w / (data.length - 1);
-        for (let i = 0; i < data.length; i++) {
-          const v = (data[i] - 128) / 128;
-          const x = i * slice;
-          const y = midY + v * amp;
-          if (i === 0) vizCtx.moveTo(x, y);
-          else vizCtx.lineTo(x, y);
+      function ensureGlobeData() {
+        if (globeDataState !== "idle") return;
+        if (!window.d3 || !window.topojson) {
+          globeDataState = "error";
+          return;
         }
+        globeDataState = "loading";
+        globeGraticule = d3.geoGraticule10();
+        globeProjection = d3.geoOrthographic().clipAngle(90).precision(0.6);
+        globePath = d3.geoPath(globeProjection, vizCtx);
+
+        fetch("./vendor/countries-110m.json")
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+          })
+          .then((topo) => {
+            globeCountries = topojson.feature(topo, topo.objects.countries);
+            globeBorders = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+            globeCountryById = new Map();
+            globeCountries.features.forEach((f) => {
+              if (f.id != null) globeCountryById.set(String(f.id), f);
+            });
+            globeDataState = "ready";
+            if (currentStation) updateGlobeTarget(currentStation);
+          })
+          .catch(() => {
+            globeDataState = "error";
+          });
+      }
+
+      function shortestAngleDelta(from, to) {
+        return ((to - from + 540) % 360) - 180;
+      }
+
+      function updateGlobeTarget(station) {
+        if (!station) {
+          globeTargetCoord = null;
+          globeTargetIsoNum = null;
+          return;
+        }
+
+        const code = (station.countrycode || "").trim().toUpperCase();
+        const entry = COUNTRY_MAP[code] || null;
+        const isoNum = entry && entry[0] ? entry[0] : null;
+        let coord = null;
+
+        const lat = Number(station.geo_lat);
+        const lon = Number(station.geo_long);
+        const hasValidCoords =
+          Number.isFinite(lat) &&
+          Number.isFinite(lon) &&
+          !(lat === 0 && lon === 0) &&
+          lat >= -90 && lat <= 90 &&
+          lon >= -180 && lon <= 180;
+
+        if (hasValidCoords) {
+          coord = [lon, lat];
+        } else if (entry) {
+          coord = [entry[2], entry[1]];
+        } else if (globeDataState === "ready" && globeCountries && station.country && window.d3) {
+          const needle = station.country.trim().toLowerCase();
+          const match = globeCountries.features.find(
+            (f) => f.properties && f.properties.name && f.properties.name.toLowerCase() === needle
+          );
+          if (match) {
+            const c = d3.geoCentroid(match);
+            if (Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+              coord = c;
+            }
+          }
+        }
+
+        globeTargetIsoNum = isoNum;
+        globeTargetCoord = coord;
+
+        if (coord) {
+          const clampedLat = Math.max(-65, Math.min(65, coord[1]));
+          globeTargetRot = [-coord[0], -clampedLat];
+        }
+      }
+
+      function drawGlobe(freq, w, h, now, isPlaying) {
+        if (globeDataState === "idle") ensureGlobeData();
+
+        const dt = globeLastFrameMs ? Math.min(0.08, (now - globeLastFrameMs) * 0.001) : 0.016;
+        globeLastFrameMs = now;
+
+        // Compute bass energy from AnalyserNode (or generative fallback when CORS blocks audio)
+        const bassBins = Math.max(1, Math.floor(freq.length * 0.14));
+        let bassSum = 0;
+        for (let i = 0; i < bassBins; i++) bassSum += freq[i];
+        const rawBass = bassSum / (bassBins * 255);
+        const targetBass = isPlaying ? rawBass : rawBass * 0.25;
+        globeBassLevel += (targetBass - globeBassLevel) * (1 - Math.exp(-dt * 10));
+
+        // Smooth rotation toward active country (or gentle drift if unknown)
+        if (globeTargetCoord) {
+          const ease = 1 - Math.exp(-dt * 2.8);
+          globeRot[0] += shortestAngleDelta(globeRot[0], globeTargetRot[0]) * ease;
+          globeRot[1] += (globeTargetRot[1] - globeRot[1]) * ease;
+        } else {
+          globeRot[0] = (globeRot[0] + dt * 5.5) % 360;
+        }
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const radius = Math.max(60, Math.min(w, h) * 0.41);
+
+        // Subtle outer atmospheric amber halo
+        const halo = vizCtx.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.24);
+        halo.addColorStop(0, `rgba(245, 158, 11, ${0.10 + globeBassLevel * 0.12})`);
+        halo.addColorStop(0.55, `rgba(217, 119, 6, ${0.03 + globeBassLevel * 0.05})`);
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        vizCtx.fillStyle = halo;
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2);
+        vizCtx.fill();
+
+        // OLED black sphere base
+        const sphereGrad = vizCtx.createRadialGradient(
+          cx - radius * 0.22, cy - radius * 0.22, radius * 0.1,
+          cx, cy, radius
+        );
+        sphereGrad.addColorStop(0, "rgba(24, 20, 14, 0.72)");
+        sphereGrad.addColorStop(0.75, "rgba(8, 8, 10, 0.86)");
+        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.08)");
+        vizCtx.fillStyle = sphereGrad;
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        vizCtx.fill();
+
+        if (globeDataState === "ready" && globeProjection && globePath) {
+          globeProjection.scale(radius).translate([cx, cy]).rotate(globeRot);
+
+          vizCtx.save();
+          vizCtx.lineJoin = "round";
+          vizCtx.lineCap = "round";
+
+          // Subtle latitude/longitude graticule
+          if (globeGraticule) {
+            vizCtx.beginPath();
+            globePath(globeGraticule);
+            vizCtx.strokeStyle = "rgba(245, 158, 11, 0.055)";
+            vizCtx.lineWidth = 0.55;
+            vizCtx.stroke();
+          }
+
+          // Soft landmasses tint
+          if (globeCountries) {
+            vizCtx.beginPath();
+            globePath(globeCountries);
+            vizCtx.fillStyle = "rgba(245, 158, 11, 0.045)";
+            vizCtx.fill();
+            vizCtx.strokeStyle = "rgba(245, 158, 11, 0.18)";
+            vizCtx.lineWidth = 0.65;
+            vizCtx.stroke();
+          }
+
+          // Interior country borders in fine very soft amber
+          if (globeBorders) {
+            vizCtx.beginPath();
+            globePath(globeBorders);
+            vizCtx.strokeStyle = "rgba(245, 158, 11, 0.24)";
+            vizCtx.lineWidth = 0.65;
+            vizCtx.stroke();
+          }
+
+          // Highlight active broadcasting country in brighter amber
+          if (globeTargetIsoNum && globeCountryById.has(globeTargetIsoNum)) {
+            const activeFeature = globeCountryById.get(globeTargetIsoNum);
+            vizCtx.beginPath();
+            globePath(activeFeature);
+            vizCtx.fillStyle = `rgba(245, 158, 11, ${0.20 + globeBassLevel * 0.18})`;
+            vizCtx.fill();
+            vizCtx.strokeStyle = `rgba(251, 191, 36, ${0.68 + globeBassLevel * 0.25})`;
+            vizCtx.lineWidth = 1.25;
+            vizCtx.shadowColor = "rgba(245, 158, 11, 0.45)";
+            vizCtx.shadowBlur = 10 + globeBassLevel * 8;
+            vizCtx.stroke();
+            vizCtx.shadowBlur = 0;
+          }
+
+          vizCtx.restore();
+        }
+
+        // Subtle sphere rim outline
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        vizCtx.strokeStyle = `rgba(245, 158, 11, ${0.20 + globeBassLevel * 0.12})`;
+        vizCtx.lineWidth = 1.1;
         vizCtx.stroke();
-        vizCtx.restore();
+
+        // Reactive radio waves & glowing dot at station coordinates
+        if (globeTargetCoord && globeProjection && window.d3) {
+          const centerGeo = [-globeRot[0], -globeRot[1]];
+          const angDist = d3.geoDistance(globeTargetCoord, centerGeo);
+          if (angDist < Math.PI / 2 - 0.02) {
+            const pt = globeProjection(globeTargetCoord);
+            if (pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
+              const px = pt[0];
+              const py = pt[1];
+              const pulseSpeed = isPlaying ? 0.48 + globeBassLevel * 0.55 : 0.2;
+              globePulsePhase = (globePulsePhase + dt * pulseSpeed) % 1;
+
+              vizCtx.save();
+              // Clip rings cleanly inside the sphere + tiny margin
+              vizCtx.beginPath();
+              vizCtx.arc(cx, cy, radius + 28, 0, Math.PI * 2);
+              vizCtx.clip();
+
+              const ringCount = 3;
+              const maxRingR = Math.min(radius * 0.46, 78) + globeBassLevel * 22;
+              for (let i = 0; i < ringCount; i++) {
+                const p = (globePulsePhase + i / ringCount) % 1;
+                const ringR = 5 + p * maxRingR;
+                const alpha = (1 - p) * (isPlaying ? 0.58 + globeBassLevel * 0.3 : 0.24);
+                vizCtx.beginPath();
+                vizCtx.arc(px, py, ringR, 0, Math.PI * 2);
+                vizCtx.strokeStyle = `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
+                vizCtx.lineWidth = (1 - p) * 2.2 + 0.6;
+                vizCtx.stroke();
+              }
+
+              // Beacon glow halo
+              const dotHaloR = 12 + globeBassLevel * 10;
+              const dotHalo = vizCtx.createRadialGradient(px, py, 1, px, py, dotHaloR);
+              dotHalo.addColorStop(0, "rgba(253, 230, 138, 0.92)");
+              dotHalo.addColorStop(0.35, "rgba(245, 158, 11, 0.55)");
+              dotHalo.addColorStop(1, "rgba(245, 158, 11, 0)");
+              vizCtx.fillStyle = dotHalo;
+              vizCtx.beginPath();
+              vizCtx.arc(px, py, dotHaloR, 0, Math.PI * 2);
+              vizCtx.fill();
+
+              // Bright core dot
+              vizCtx.beginPath();
+              vizCtx.arc(px, py, 3.2 + globeBassLevel * 1.4, 0, Math.PI * 2);
+              vizCtx.fillStyle = "#FEF3C7";
+              vizCtx.fill();
+
+              vizCtx.restore();
+            }
+          }
+        }
       }
 
       function drawWaves(freq, wave, w, h, t, isPlaying) {

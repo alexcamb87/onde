@@ -1,11 +1,14 @@
-const CACHE_NAME = "onde-shell-v13";
+const CACHE_NAME = "onde-shell-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./vendor/d3-geo.min.js",
+  "./vendor/topojson-client.min.js",
+  "./vendor/countries-110m.json"
 ];
 
 self.addEventListener("install", (event) => {
