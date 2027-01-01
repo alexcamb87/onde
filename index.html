@@ -1736,7 +1736,9 @@
       const RANDOM_LOAD_TIMEOUT_MS = 6000;
       const MAX_RANDOM_RETRIES = 6;
       const SLEEP_FADE_MS = 10000;
-      const RECONNECT_DELAYS_MS = [2000, 4000, 6000];
+      const RECONNECT_DELAYS_MS = [2000, 4000, 6000, 8000, 10000];
+      const STALL_TIMEOUT_MS = 8000;
+      const STABLE_PLAY_RESET_MS = 5000;
 
       // DOM elements
       const tabExplore = document.getElementById("tabExplore");
@@ -1820,6 +1822,10 @@
       // Reconnection state
       let reconnectAttempts = 0;
       let reconnectTimerId = null;
+      let stallTimerId = null;
+      let stablePlayTimerId = null;
+      let isReconnectingAudio = false;
+      let isSwitchingStation = false;
       let userPaused = false;
       let hadPlaybackStarted = false;
 
@@ -2618,11 +2624,28 @@
         return true;
       }
 
+      function clearStallTimer() {
+        if (stallTimerId !== null) {
+          clearTimeout(stallTimerId);
+          stallTimerId = null;
+        }
+      }
+
+      function clearStablePlayTimer() {
+        if (stablePlayTimerId !== null) {
+          clearTimeout(stablePlayTimerId);
+          stablePlayTimerId = null;
+        }
+      }
+
       function cancelReconnect(resetCounter = true) {
         if (reconnectTimerId !== null) {
           clearTimeout(reconnectTimerId);
           reconnectTimerId = null;
         }
+        clearStallTimer();
+        clearStablePlayTimer();
+        isReconnectingAudio = false;
         if (resetCounter) {
           reconnectAttempts = 0;
         }
@@ -2633,28 +2656,66 @@
           Boolean(currentStation) &&
           !userPaused &&
           !castConnected &&
+          !isSwitchingStation &&
           hadPlaybackStarted &&
           reconnectAttempts < RECONNECT_DELAYS_MS.length
         );
       }
 
+      function startStallWatchdog() {
+        if (!currentStation || userPaused || castConnected || isSwitchingStation || !hadPlaybackStarted) return;
+        if (reconnectTimerId !== null || stallTimerId !== null) return;
+        stallTimerId = setTimeout(() => {
+          stallTimerId = null;
+          if (!currentStation || userPaused || castConnected || isSwitchingStation) return;
+          if (playerBar.dataset.state === "playing") return;
+          if (canAutoReconnect()) {
+            scheduleReconnect({ immediate: true });
+          } else {
+            handleStreamError("Le flux s'est figé et n'a pas pu être rétabli.");
+          }
+        }, STALL_TIMEOUT_MS);
+      }
+
+      function scheduleStablePlayReset() {
+        clearStablePlayTimer();
+        if (reconnectAttempts === 0) return;
+        stablePlayTimerId = setTimeout(() => {
+          stablePlayTimerId = null;
+          if (playerBar.dataset.state === "playing" && !userPaused && currentStation) {
+            reconnectAttempts = 0;
+          }
+        }, STABLE_PLAY_RESET_MS);
+      }
+
       function attemptReconnect() {
-        if (userPaused || !currentStation || castConnected) return;
+        if (userPaused || !currentStation || castConnected || isSwitchingStation) return;
         const safeCheck = sanitizeAudioUrl(currentStreamUrl || getStreamUrl(currentStation));
         if (!safeCheck.ok) {
           handleStreamError(safeCheck.reason);
           return;
         }
 
-        const attemptLabel = `Reconnexion… (${reconnectAttempts}/${RECONNECT_DELAYS_MS.length})`;
+        clearStallTimer();
+        clearStablePlayTimer();
+        const attemptNum = Math.max(1, reconnectAttempts);
+        const attemptLabel = `Reconnexion… (${attemptNum}/${RECONNECT_DELAYS_MS.length})`;
         setPlayerState("loading", attemptLabel);
 
         const targetEl = activeAudio;
-        resetAudioEl(targetEl);
-        if (targetEl === audioCors && audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {});
+        isReconnectingAudio = true;
+        try {
+          targetEl.pause();
+          targetEl.removeAttribute("src");
+          targetEl.load();
+          if (targetEl === audioCors && audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          targetEl.src = safeCheck.url;
+          targetEl.load();
+        } finally {
+          isReconnectingAudio = false;
         }
-        targetEl.src = safeCheck.url;
 
         clearLoadTimeout();
         loadTimeoutId = setTimeout(() => {
@@ -2670,7 +2731,7 @@
         const p = targetEl.play();
         if (p && typeof p.catch === "function") {
           p.catch((err) => {
-            if (!currentStation || userPaused) return;
+            if (!currentStation || userPaused || isSwitchingStation) return;
             if (err && err.name === "AbortError") return;
             if (err && err.name === "NotAllowedError") {
               clearLoadTimeout();
@@ -2687,16 +2748,27 @@
         }
       }
 
-      function scheduleReconnect() {
+      function scheduleReconnect(options = {}) {
+        const { immediate = false } = options;
         if (!canAutoReconnect()) {
           handleStreamError("Impossible de rétablir ce flux après plusieurs tentatives.");
           return;
         }
         clearLoadTimeout();
-        if (reconnectTimerId !== null) return;
+        clearStallTimer();
+        clearStablePlayTimer();
+        if (reconnectTimerId !== null) {
+          if (!immediate) return;
+          clearTimeout(reconnectTimerId);
+          reconnectTimerId = null;
+        }
         const delay = RECONNECT_DELAYS_MS[reconnectAttempts];
         reconnectAttempts++;
         setPlayerState("loading", `Reconnexion… (${reconnectAttempts}/${RECONNECT_DELAYS_MS.length})`);
+        if (immediate) {
+          attemptReconnect();
+          return;
+        }
         reconnectTimerId = setTimeout(() => {
           reconnectTimerId = null;
           attemptReconnect();
@@ -2865,50 +2937,55 @@
         }
 
         // Reset both elements and try CORS first so Web Audio analyser works when allowed
-        resetAudioEl(audioCors);
-        resetAudioEl(audioPlain);
-        corsFallbackTriggered = false;
-        usingCors = true;
-        useGenerative = false;
-        silentFrames = 0;
-        activeAudio = audioCors;
-        ensureAudioGraph();
-
-        setPlayerState("loading", "Connexion au flux en cours…");
-
+        isSwitchingStation = true;
         try {
-          audioCors.src = safeUrl;
-        } catch {
-          fallbackToPlain(station, safeUrl);
-          return;
-        }
+          resetAudioEl(audioCors);
+          resetAudioEl(audioPlain);
+          corsFallbackTriggered = false;
+          usingCors = true;
+          useGenerative = false;
+          silentFrames = 0;
+          activeAudio = audioCors;
+          ensureAudioGraph();
 
-        loadTimeoutId = setTimeout(() => {
-          if (playerBar.dataset.state === "loading") {
-            if (isRandomAutoMode) {
-              triggerRandomAutoSkip("délai dépassé");
-            } else if (usingCors && !corsFallbackTriggered) {
-              fallbackToPlain(station, safeUrl);
-            } else {
-              handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
-            }
-          }
-        }, getEffectiveLoadTimeoutMs());
+          setPlayerState("loading", "Connexion au flux en cours…");
 
-        const playPromise = audioCors.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch((err) => {
-            if (!currentStation || currentStation.stationuuid !== station.stationuuid) return;
-            if (err && err.name === "AbortError") return;
-            if (err && err.name === "NotAllowedError") {
-              clearLoadTimeout();
-              setPlayerState("paused", "Lecture bloquée — cliquez sur Play");
-              showAlert("Le navigateur a bloqué la lecture automatique. Cliquez sur le bouton Play.");
-              return;
-            }
-            // CORS or media error -> transparently retry without crossOrigin
+          try {
+            audioCors.src = safeUrl;
+          } catch {
             fallbackToPlain(station, safeUrl);
-          });
+            return;
+          }
+
+          loadTimeoutId = setTimeout(() => {
+            if (playerBar.dataset.state === "loading") {
+              if (isRandomAutoMode) {
+                triggerRandomAutoSkip("délai dépassé");
+              } else if (usingCors && !corsFallbackTriggered) {
+                fallbackToPlain(station, safeUrl);
+              } else {
+                handleStreamError("Le flux ne répond pas (délai dépassé). Essayez une autre station.");
+              }
+            }
+          }, getEffectiveLoadTimeoutMs());
+
+          const playPromise = audioCors.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch((err) => {
+              if (!currentStation || currentStation.stationuuid !== station.stationuuid) return;
+              if (err && err.name === "AbortError") return;
+              if (err && err.name === "NotAllowedError") {
+                clearLoadTimeout();
+                setPlayerState("paused", "Lecture bloquée — cliquez sur Play");
+                showAlert("Le navigateur a bloqué la lecture automatique. Cliquez sur le bouton Play.");
+                return;
+              }
+              // CORS or media error -> transparently retry without crossOrigin
+              fallbackToPlain(station, safeUrl);
+            });
+          }
+        } finally {
+          isSwitchingStation = false;
         }
       }
 
@@ -2999,24 +3076,28 @@
       function bindAudioEvents(el) {
         el.addEventListener("loadstart", () => {
           if (el !== activeAudio) return;
-          if (currentStation && !el.paused) {
+          if (currentStation && !el.paused && !isReconnectingAudio) {
             setPlayerState("loading", "Chargement du flux…");
           }
         });
 
         el.addEventListener("waiting", () => {
           if (el !== activeAudio) return;
-          if (currentStation && !el.paused) {
-            setPlayerState("loading", "Mise en mémoire tampon…");
+          if (currentStation && !el.paused && !userPaused && !castConnected && !isSwitchingStation) {
+            if (playerBar.dataset.state === "playing") {
+              setPlayerState("loading", "Mise en mémoire tampon…");
+            }
+            startStallWatchdog();
           }
         });
 
         el.addEventListener("playing", () => {
           if (el !== activeAudio) return;
           clearLoadTimeout();
+          cancelReconnect(false);
           hadPlaybackStarted = true;
-          cancelReconnect(true);
           cancelRandomAutoSkip({ resetMode: true, resetRetries: true });
+          scheduleStablePlayReset();
           if (currentStation) {
             const details = [currentStation.country, formatBitrate(currentStation.bitrate)]
               .filter(Boolean)
@@ -3027,7 +3108,7 @@
 
         el.addEventListener("pause", () => {
           if (el !== activeAudio) return;
-          if (reconnectTimerId !== null) return;
+          if (reconnectTimerId !== null || stallTimerId !== null || isReconnectingAudio || isSwitchingStation) return;
           if (currentStation && playerBar.dataset.state !== "error" && playerBar.dataset.state !== "loading") {
             setPlayerState("paused", "En pause");
           }
@@ -3035,14 +3116,27 @@
 
         el.addEventListener("stalled", () => {
           if (el !== activeAudio) return;
-          if (currentStation && !el.paused && !userPaused && playerBar.dataset.state === "playing") {
-            setPlayerState("loading", "Reconnexion…");
+          if (currentStation && !el.paused && !userPaused && !castConnected && !isSwitchingStation) {
+            if (playerBar.dataset.state === "playing") {
+              setPlayerState("loading", "Reconnexion…");
+            }
+            startStallWatchdog();
           }
+        });
+
+        el.addEventListener("ended", () => {
+          if (el !== activeAudio) return;
+          if (!currentStation || userPaused || castConnected || isSwitchingStation || !el.getAttribute("src")) return;
+          if (canAutoReconnect()) {
+            scheduleReconnect({ immediate: true });
+            return;
+          }
+          handleStreamError("Le flux en direct a été interrompu.");
         });
 
         el.addEventListener("error", () => {
           if (el !== activeAudio) return;
-          if (!currentStation || !el.getAttribute("src")) return;
+          if (!currentStation || !el.getAttribute("src") || isSwitchingStation) return;
           if (el === audioCors && !corsFallbackTriggered) {
             fallbackToPlain(currentStation, currentStreamUrl);
             return;
@@ -3059,11 +3153,27 @@
       bindAudioEvents(audioPlain);
 
       window.addEventListener("online", () => {
-        if (reconnectTimerId !== null && !userPaused && currentStation && !castConnected) {
+        if (userPaused || !currentStation || castConnected || isSwitchingStation) return;
+        const needsReconnect =
+          reconnectTimerId !== null ||
+          stallTimerId !== null ||
+          activeAudio.paused ||
+          activeAudio.ended ||
+          playerBar.dataset.state === "error" ||
+          (hadPlaybackStarted && playerBar.dataset.state === "loading");
+        if (!needsReconnect) return;
+
+        hideAlert();
+        if (reconnectTimerId !== null) {
           clearTimeout(reconnectTimerId);
           reconnectTimerId = null;
-          attemptReconnect();
         }
+        clearStallTimer();
+        clearStablePlayTimer();
+        if (playerBar.dataset.state === "error" || reconnectAttempts >= RECONNECT_DELAYS_MS.length || reconnectAttempts === 0) {
+          reconnectAttempts = 1;
+        }
+        attemptReconnect();
       });
 
       // Fetch stations
