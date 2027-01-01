@@ -2181,17 +2181,20 @@
         }
       }
 
-      function installHistoryGuard() {
+      function ensureGuardState() {
         const currentView = getHistoryView();
         if (currentView === null) {
           replaceHistoryView("explore");
           pushHistoryView("guard");
-          guardInstalled = true;
           return;
         }
         if (currentView === "explore") {
           pushHistoryView("guard");
         }
+      }
+
+      function installHistoryGuard() {
+        ensureGuardState();
         guardInstalled = true;
       }
 
@@ -2437,19 +2440,31 @@
       function openHistorySheet() {
         if (!historySheetBackdrop || historySheetOpen) return;
         if (getPreviousHistoryStations().length === 0) return;
-        closeSleepMenu();
+        closeSleepMenu({ syncHistory: false });
         renderHistorySheet();
         historySheetOpen = true;
         historySheetBackdrop.classList.add("open");
         historySheetBackdrop.setAttribute("aria-hidden", "false");
+        if (getHistoryView() === "sleep") {
+          replaceHistoryView("history");
+        } else {
+          pushHistoryView("history");
+        }
         if (historySheetCloseBtn) historySheetCloseBtn.focus();
       }
 
-      function closeHistorySheet() {
+      function closeHistorySheet({ fromPopState = false, syncHistory = true } = {}) {
         if (!historySheetBackdrop || !historySheetOpen) return;
         historySheetOpen = false;
         historySheetBackdrop.classList.remove("open");
         historySheetBackdrop.setAttribute("aria-hidden", "true");
+        if (!fromPopState && syncHistory) {
+          if (getHistoryView() === "history") {
+            safeHistoryBack();
+          } else if (vizOpen && getHistoryView() !== "player") {
+            replaceHistoryView("player");
+          }
+        }
       }
 
       function applyPlaybackGain(factor) {
@@ -2484,15 +2499,30 @@
       }
 
       function openSleepMenu() {
+        if (sleepMenuOpen) return;
+        closeHistorySheet({ syncHistory: false });
         sleepMenuOpen = true;
         sleepMenu.classList.add("open");
         sleepTimerBtn.setAttribute("aria-expanded", "true");
+        if (getHistoryView() === "history") {
+          replaceHistoryView("sleep");
+        } else {
+          pushHistoryView("sleep");
+        }
       }
 
-      function closeSleepMenu() {
+      function closeSleepMenu({ fromPopState = false, syncHistory = true } = {}) {
+        if (!sleepMenuOpen) return;
         sleepMenuOpen = false;
         sleepMenu.classList.remove("open");
         sleepTimerBtn.setAttribute("aria-expanded", "false");
+        if (!fromPopState && syncHistory) {
+          if (getHistoryView() === "sleep") {
+            safeHistoryBack();
+          } else if (vizOpen && getHistoryView() !== "player") {
+            replaceHistoryView("player");
+          }
+        }
       }
 
       function resetSleepTimer() {
@@ -4029,6 +4059,7 @@
         updateVizFavUI();
         updateSleepMenuUI();
         updateHistoryButtonState();
+        ensureGuardState();
         pushHistoryView("player");
         resizeVizCanvas();
         if (vizMode === "globe") {
@@ -4043,8 +4074,8 @@
       function closeVisualizer({ fromPopState = false } = {}) {
         if (!vizOpen) return;
         vizOpen = false;
-        closeHistorySheet();
-        closeSleepMenu();
+        closeHistorySheet({ syncHistory: false });
+        closeSleepMenu({ syncHistory: false });
         vizOverlay.classList.remove("open");
         vizOverlay.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
@@ -4052,8 +4083,20 @@
           cancelAnimationFrame(vizRafId);
           vizRafId = null;
         }
-        if (!fromPopState && getHistoryView() === "player") {
-          safeHistoryBack();
+        if (!fromPopState) {
+          const currentView = getHistoryView();
+          if (currentView === "history" || currentView === "sleep") {
+            try {
+              pendingBackCount++;
+              history.go(-2);
+            } catch {
+              pendingBackCount = Math.max(0, pendingBackCount - 1);
+            }
+          } else if (currentView === "player") {
+            safeHistoryBack();
+          }
+        } else if (isRadioPlaying()) {
+          ensureGuardState();
         }
       }
 
@@ -4920,7 +4963,7 @@
       if (vizHqBtn) {
         vizHqBtn.addEventListener("click", () => setHqOnly(!hqOnly));
       }
-      historySheetCloseBtn.addEventListener("click", closeHistorySheet);
+      historySheetCloseBtn.addEventListener("click", () => closeHistorySheet());
       historySheetBackdrop.addEventListener("click", (e) => {
         if (e.target === historySheetBackdrop) {
           closeHistorySheet();
@@ -4946,26 +4989,36 @@
 
         // 0. Fermer la feuille d'historique si ouverte
         if (historySheetOpen) {
-          closeHistorySheet();
-          pushHistoryView(vizOpen ? "player" : "guard");
+          closeHistorySheet({ fromPopState: true });
+          if (vizOpen && getHistoryView() !== "player") {
+            pushHistoryView("player");
+          } else if (!vizOpen && isRadioPlaying()) {
+            ensureGuardState();
+          }
           return;
         }
 
         // 0a. Fermer le menu de minuteur de veille si ouvert
         if (sleepMenuOpen) {
-          closeSleepMenu();
-          pushHistoryView(vizOpen ? "player" : "guard");
+          closeSleepMenu({ fromPopState: true });
+          if (vizOpen && getHistoryView() !== "player") {
+            pushHistoryView("player");
+          } else if (!vizOpen && isRadioPlaying()) {
+            ensureGuardState();
+          }
           return;
         }
 
         // 0b. Si la modale de confirmation est déjà ouverte, la fermer et réarmer la garde
         if (exitModalOpen) {
           closeExitModal();
-          pushHistoryView("guard");
+          if (isRadioPlaying()) {
+            ensureGuardState();
+          }
           return;
         }
 
-        // 1. Fermer le lecteur plein écran / visualiseur sans couper l'audio
+        // 1. Fermer le lecteur plein écran / visualiseur sans couper l'audio ni afficher la modale
         if (vizOpen) {
           closeVisualizer({ fromPopState: true });
           return;
@@ -4974,6 +5027,9 @@
         // 2. Revenir sur Explorer depuis l'onglet Favoris
         if (currentTab === "favorites") {
           switchTab("explore", { fromPopState: true });
+          if (isRadioPlaying()) {
+            ensureGuardState();
+          }
           return;
         }
 
@@ -5114,6 +5170,9 @@
           if (exitModalOpen) {
             e.preventDefault();
             closeExitModal();
+            if (isRadioPlaying()) {
+              ensureGuardState();
+            }
             return;
           }
           if (vizOpen) {
