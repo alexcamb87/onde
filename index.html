@@ -4172,6 +4172,7 @@
           // Favorite button
           const favBtn = document.createElement("button");
           favBtn.type = "button";
+          favBtn.className = "fav-btn";
           const fav = isFavorite(station.stationuuid);
           updateFavButtonUI(favBtn, station, fav);
 
