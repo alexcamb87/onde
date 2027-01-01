@@ -1,9 +1,11 @@
-const CACHE_NAME = "onde-shell-v11";
+const CACHE_NAME = "onde-shell-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
