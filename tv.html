@@ -66,12 +66,22 @@
       overflow: hidden;
     }
 
+    #atmosphereLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.13) 0%, rgba(245, 158, 11, 0.045) 34%, rgba(0, 0, 0, 0) 64%);
+      z-index: 0;
+    }
+
     #globeCanvas {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       display: block;
+      z-index: 1;
     }
 
     /* Voile de fondu noir OLED pour enchaîner les 3 plans */
@@ -393,8 +403,9 @@
     /* Badge FPS / résolution à la demande (appui long sur ↓) */
     #fpsBadge {
       position: fixed;
-      right: 16px;
-      bottom: 14px;
+      left: 24px;
+      bottom: 20px;
+      right: auto;
       z-index: 20;
       padding: 4px 9px;
       border-radius: 6px;
@@ -806,6 +817,7 @@
 </head>
 <body>
   <main id="stage" aria-label="Interface Onde TV — Terre PS3">
+    <div id="atmosphereLayer" aria-hidden="true"></div>
     <canvas id="globeCanvas"></canvas>
     <div id="sceneFade" aria-hidden="true"></div>
     <div id="vignette" aria-hidden="true"></div>
@@ -1242,6 +1254,11 @@
       let lastFrameTs = 0;
       let lastDrawTs = 0;
       let renderLoopId = 0;
+      let cameraDirty = true;
+      let lastRenderKey = "";
+      let lastRenderRotLon = NaN;
+      let lastRenderRotLat = NaN;
+      let lastRenderRadius = NaN;
 
       // ============================================================
       // 3. Structure prête pour futur receiver Google Cast (non actif)
@@ -1462,6 +1479,7 @@
         targetIsoNum = isoNum;
         hasPreciseCoords = precise;
         if (coord) targetCoord = coord;
+        cameraDirty = true;
       }
 
       function getCurrentPlaylist() {
@@ -2384,6 +2402,7 @@
         canvas.width = Math.round(viewportW * dpr);
         canvas.height = Math.round(viewportH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cameraDirty = true;
         if (fpsHudVisible) updateFpsBadge();
       }
 
@@ -2426,6 +2445,7 @@
               if (f.id != null) globeCountryById.set(String(f.id), f);
             });
             globeDataState = "ready";
+            cameraDirty = true;
             resolveStationGeo(currentStation);
             updateHud();
           })
@@ -2483,8 +2503,23 @@
         const rotLon = -(targetCoord[0] + lonOffset);
         const rotLat = -(targetCoord[1] + latOffset);
 
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(0, 0, viewportW, viewportH);
+        const renderKey = `${plan.id}|${targetIsoNum || ""}|${viewportW}x${viewportH}|${globeDataState}|${targetCoord[0].toFixed(2)},${targetCoord[1].toFixed(2)}`;
+        const cameraMoved =
+          Math.abs(rotLon - lastRenderRotLon) > 0.08 ||
+          Math.abs(rotLat - lastRenderRotLat) > 0.08 ||
+          Math.abs(radius - lastRenderRadius) > 0.5;
+
+        // Ne redessine pas le tracé vectoriel si la caméra est stable
+        if (!cameraDirty && renderKey === lastRenderKey && !cameraMoved) {
+          return;
+        }
+        cameraDirty = false;
+        lastRenderKey = renderKey;
+        lastRenderRotLon = rotLon;
+        lastRenderRotLat = rotLat;
+        lastRenderRadius = radius;
+
+        ctx.clearRect(0, 0, viewportW, viewportH);
 
         // Étoiles statiques légères (pré-calculées sans allocation par frame)
         for (let i = 0; i < stars.length; i++) {
@@ -2493,27 +2528,8 @@
           ctx.fillRect(s.x * viewportW, s.y * viewportH, s.r, s.r);
         }
 
-        const haloOuter = Math.min(Math.max(viewportW, viewportH) * 0.9, radius * 1.44);
-        const haloGrad = ctx.createRadialGradient(
-          cx, cy, Math.max(0, radius * 0.68),
-          cx, cy, haloOuter
-        );
-        haloGrad.addColorStop(0, "rgba(245, 158, 11, 0.12)");
-        haloGrad.addColorStop(0.38, "rgba(245, 158, 11, 0.045)");
-        haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = haloGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, haloOuter, 0, Math.PI * 2);
-        ctx.fill();
-
-        const sphereGrad = ctx.createRadialGradient(
-          cx - radius * 0.28, cy - radius * 0.28, radius * 0.08,
-          cx, cy, radius
-        );
-        sphereGrad.addColorStop(0, "rgba(26, 19, 10, 0.88)");
-        sphereGrad.addColorStop(0.65, "rgba(7, 6, 6, 0.96)");
-        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.06)");
-        ctx.fillStyle = sphereGrad;
+        // Disque sombre léger de la sphère (halo atmosphérique géré en pur CSS GPU)
+        ctx.fillStyle = "rgba(8, 7, 6, 0.92)";
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.fill();
@@ -2553,63 +2569,40 @@
             ctx.stroke();
           }
 
-          // Pays actif : double tracé superposé sans shadowBlur coûteux
+          // Pays actif : un seul tracé net avec remplissage semi-transparent léger
           if (targetIsoNum && globeCountryById.has(targetIsoNum)) {
             const activeFeature = globeCountryById.get(targetIsoNum);
             ctx.beginPath();
             globePath(activeFeature);
-            ctx.fillStyle = "rgba(245, 158, 11, 0.19)";
+            ctx.fillStyle = "rgba(245, 158, 11, 0.20)";
             ctx.fill();
-            ctx.strokeStyle = "rgba(245, 158, 11, 0.28)";
-            ctx.lineWidth = plan.id === "continent" ? 3.5 : 4.6;
-            ctx.stroke();
-            ctx.strokeStyle = "rgba(251, 191, 36, 0.86)";
-            ctx.lineWidth = plan.id === "continent" ? 1.2 : 1.6;
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+            ctx.lineWidth = plan.id === "continent" ? 1.2 : 1.5;
             ctx.stroke();
           }
 
           ctx.restore();
         }
 
-        // Contour fin atmosphérique sans shadowBlur
+        // Contour fin atmosphérique
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.strokeStyle = "rgba(245, 158, 11, 0.30)";
         ctx.lineWidth = 1.1;
         ctx.stroke();
 
+        // Point station sobre et statique (petite lueur ambrée douce)
         if (globeProjection && window.d3) {
           const pt = globeProjection(targetCoord);
           if (pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
             const px = pt[0];
             const py = pt[1];
-            const isPlaying = playbackState === "playing";
-            pulsePhase = (pulsePhase + dt * (isPlaying ? 0.36 : 0.14)) % 1;
-
-            // 2 ondes fines et discrètes autour de la station (sans shadowBlur)
-            const maxRingR =
-              plan.id === "continent"
-                ? Math.min(radius * 0.34, 72)
-                : plan.id === "country"
-                  ? 86
-                  : 108;
-
-            for (let i = 0; i < 2; i++) {
-              const p = (pulsePhase + i * 0.5) % 1;
-              const r = 5 + p * maxRingR;
-              const alpha = (1 - p) * (isPlaying ? 0.38 : 0.18);
-              ctx.beginPath();
-              ctx.arc(px, py, r, 0, Math.PI * 2);
-              ctx.strokeStyle = `rgba(251, 191, 36, ${alpha.toFixed(2)})`;
-              ctx.lineWidth = 0.9;
-              ctx.stroke();
-            }
 
             if (plan.id === "city") {
-              const arm = 26;
-              const gap = 11;
-              ctx.strokeStyle = "rgba(252, 211, 77, 0.38)";
-              ctx.lineWidth = 0.9;
+              const arm = 24;
+              const gap = 10;
+              ctx.strokeStyle = "rgba(252, 211, 77, 0.36)";
+              ctx.lineWidth = 0.85;
               ctx.beginPath();
               ctx.moveTo(px - arm, py); ctx.lineTo(px - gap, py);
               ctx.moveTo(px + gap, py); ctx.lineTo(px + arm, py);
@@ -2618,14 +2611,18 @@
               ctx.stroke();
             }
 
-            // Simple halo plat semi-transparent + cœur net (sans gradient recréé ni shadowBlur)
             ctx.beginPath();
-            ctx.arc(px, py, 12, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
+            ctx.arc(px, py, 14, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(245, 158, 11, 0.12)";
             ctx.fill();
 
             ctx.beginPath();
-            ctx.arc(px, py, hasPreciseCoords ? 3.4 : 2.8, 0, Math.PI * 2);
+            ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(251, 191, 36, 0.28)";
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(px, py, hasPreciseCoords ? 3.2 : 2.6, 0, Math.PI * 2);
             ctx.fillStyle = "#FEF3C7";
             ctx.fill();
           }
