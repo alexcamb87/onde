@@ -1223,6 +1223,9 @@
       let fpsFrameCount = 0;
       let fpsLastSampleTs = 0;
       let lastFpsValue = 0;
+      let drawTimeSumMs = 0;
+      let drawTimeCount = 0;
+      let lastAvgDrawMs = 0;
 
       // État des plans & anti-marquage OLED
       let planIndex = 0;
@@ -1242,10 +1245,9 @@
       let globeProjection = null;
       let globePath = null;
       let globeCountries = null;
-      let globeBorders = null;
+      let globeAllBorders = null;
       let globeCountryById = new Map();
-      let globeGraticuleCoarse = null;
-      let globeGraticuleFine = null;
+      let globeGraticule = null;
       let stars = [];
       let targetCoord = [2.3522, 48.8566];
       let targetIsoNum = "250";
@@ -2407,7 +2409,7 @@
       }
 
       function updateFpsBadge() {
-        fpsBadgeEl.textContent = `${lastFpsValue} fps • ${viewportW}×${viewportH} • DPR ${Number(dpr.toFixed(2))}`;
+        fpsBadgeEl.textContent = `${lastFpsValue} fps • draw: ${lastAvgDrawMs.toFixed(1)} ms • ${viewportW}×${viewportH} • DPR ${Number(dpr.toFixed(2))}`;
       }
 
       function toggleFpsHud() {
@@ -2415,6 +2417,8 @@
         fpsBadgeEl.hidden = !fpsHudVisible;
         if (fpsHudVisible) {
           fpsFrameCount = 0;
+          drawTimeSumMs = 0;
+          drawTimeCount = 0;
           fpsLastSampleTs = performance.now();
           updateFpsBadge();
         }
@@ -2427,9 +2431,9 @@
           return;
         }
         globeDataState = "loading";
-        globeGraticuleCoarse = buildGraticule(30);
-        globeGraticuleFine = buildGraticule(10);
-        globeProjection = d3.geoOrthographic().clipAngle(90).precision(1.2);
+        globeGraticule = buildGraticule(30);
+        // .precision(0) désactive le rééchantillonnage adaptatif coûteux de D3
+        globeProjection = d3.geoOrthographic().clipAngle(90).precision(0);
         globePath = d3.geoPath(globeProjection, ctx);
 
         fetch("./vendor/countries-110m.json")
@@ -2439,7 +2443,8 @@
           })
           .then((topo) => {
             globeCountries = topojson.feature(topo, topo.objects.countries);
-            globeBorders = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+            // Fusionne côtes + frontières de tous les pays en un unique MultiLineString
+            globeAllBorders = topojson.mesh(topo, topo.objects.countries);
             globeCountryById = new Map();
             globeCountries.features.forEach((f) => {
               if (f.id != null) globeCountryById.set(String(f.id), f);
@@ -2457,13 +2462,19 @@
       function drawFrame(nowTs) {
         renderLoopId = requestAnimationFrame(drawFrame);
 
-        if (!lastFrameTs) lastFrameTs = nowTs;
-        // Plafonne proprement à ~30 fps max pour laisser du temps libre au thread principal
-        if (nowTs - lastDrawTs < FRAME_INTERVAL_MS) return;
+        if (!lastFrameTs) {
+          lastFrameTs = nowTs;
+          lastDrawTs = nowTs;
+        }
+        // Cadence régulière sans dérive d'horloge (plafond 30 fps)
+        if (nowTs - lastDrawTs < FRAME_INTERVAL_MS - 0.5) return;
 
         const dt = Math.min(0.1, (nowTs - lastFrameTs) / 1000);
         lastFrameTs = nowTs;
-        lastDrawTs = nowTs;
+        lastDrawTs =
+          nowTs - lastDrawTs > FRAME_INTERVAL_MS * 2
+            ? nowTs
+            : lastDrawTs + FRAME_INTERVAL_MS;
 
         if (fpsHudVisible) {
           fpsFrameCount += 1;
@@ -2471,7 +2482,10 @@
           const elapsed = nowTs - fpsLastSampleTs;
           if (elapsed >= 750) {
             lastFpsValue = Math.round((fpsFrameCount * 1000) / elapsed);
+            lastAvgDrawMs = drawTimeCount > 0 ? drawTimeSumMs / drawTimeCount : 0;
             fpsFrameCount = 0;
+            drawTimeSumMs = 0;
+            drawTimeCount = 0;
             fpsLastSampleTs = nowTs;
             updateFpsBadge();
           }
@@ -2519,6 +2533,8 @@
         lastRenderRotLat = rotLat;
         lastRenderRadius = radius;
 
+        const drawStartTs = fpsHudVisible ? performance.now() : 0;
+
         ctx.clearRect(0, 0, viewportW, viewportH);
 
         // Étoiles statiques légères (pré-calculées sans allocation par frame)
@@ -2541,31 +2557,29 @@
           ctx.lineJoin = "round";
           ctx.lineCap = "round";
 
-          const graticule = plan.id === "continent" ? globeGraticuleCoarse : globeGraticuleFine;
-          if (graticule) {
+          // Graticule espacé (30°) et masqué en vue globe éloignée
+          if (plan.id !== "continent" && globeGraticule) {
             ctx.beginPath();
-            globePath(graticule);
-            ctx.strokeStyle =
-              plan.id === "city" ? "rgba(245, 158, 11, 0.08)" : "rgba(245, 158, 11, 0.055)";
-            ctx.lineWidth = plan.id === "city" ? 0.65 : 0.5;
+            globePath(globeGraticule);
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.065)";
+            ctx.lineWidth = 0.55;
             ctx.stroke();
           }
 
-          if (globeCountries) {
+          // Remplissage discret des terres uniquement (sans stroke individuel par pays)
+          if (globeCountries && plan.id !== "continent") {
             ctx.beginPath();
             globePath(globeCountries);
-            ctx.fillStyle = "rgba(245, 158, 11, 0.045)";
+            ctx.fillStyle = "rgba(245, 158, 11, 0.04)";
             ctx.fill();
-            ctx.strokeStyle = "rgba(245, 158, 11, 0.22)";
-            ctx.lineWidth = plan.id === "continent" ? 0.65 : 0.9;
-            ctx.stroke();
           }
 
-          if (globeBorders) {
+          // Unique beginPath() / stroke() fusionné pour côtes + frontières mondiales
+          if (globeAllBorders) {
             ctx.beginPath();
-            globePath(globeBorders);
-            ctx.strokeStyle = "rgba(245, 158, 11, 0.28)";
-            ctx.lineWidth = plan.id === "continent" ? 0.6 : 0.85;
+            globePath(globeAllBorders);
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.27)";
+            ctx.lineWidth = plan.id === "continent" ? 0.65 : 0.85;
             ctx.stroke();
           }
 
@@ -2626,6 +2640,11 @@
             ctx.fillStyle = "#FEF3C7";
             ctx.fill();
           }
+        }
+
+        if (fpsHudVisible) {
+          drawTimeSumMs += performance.now() - drawStartTs;
+          drawTimeCount += 1;
         }
       }
 
