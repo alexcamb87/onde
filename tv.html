@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
+  <title>Onde TV</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #000000;
+      --panel-bg: rgba(9, 9, 11, 0.86);
+      --surface: rgba(255, 255, 255, 0.055);
+      --surface-hover: rgba(255, 255, 255, 0.11);
+      --text: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --accent: #F59E0B;
+      --accent-hover: #FBBF24;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --accent-glow: rgba(245, 158, 11, 0.30);
+      --accent-on-soft: #FCD34D;
+      --accent-on-soft-strong: #FDE68A;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-amber: rgba(245, 158, 11, 0.30);
+      --live: #22C55E;
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-text: #FECACA;
+      --safe-x: clamp(28px, 5vw, 76px);
+      --safe-y: clamp(24px, 4.5vh, 60px);
+      --focus-ring: 0 0 0 2px #FBBF24, 0 0 18px rgba(245, 158, 11, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    #globeCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Voile de fondu noir OLED pour enchaîner les 3 plans */
+    #sceneFade {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.95s ease-in-out;
+      z-index: 2;
+    }
+
+    #sceneFade.is-fading {
+      opacity: 1;
+    }
+
+    /* Vignette très légère pour ancrer la lisibilité TV */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.55) 100%),
+        linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 28%);
+      z-index: 3;
+    }
+
+    /* Badge haut-gauche & indicateur de zoom haut-droite (masqués après ~5 s d'inactivité) */
+    #topHud {
+      position: absolute;
+      top: var(--safe-y);
+      left: var(--safe-x);
+      right: var(--safe-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+
+    #topHud.is-visible {
+      opacity: 0.85;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: clamp(12px, 1.1vw, 15px);
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .scene-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(11px, 0.95vw, 13px);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .scene-steps {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .scene-step {
+      width: 16px;
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(245, 158, 11, 0.22);
+      transition: background 0.4s ease, width 0.4s ease;
+    }
+
+    .scene-step.is-active {
+      width: 26px;
+      background: var(--accent-hover);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+    }
+
+    /* Toast discret pour ajout/retrait favori et messages rapides */
+    #toast {
+      position: absolute;
+      top: calc(var(--safe-y) + 38px);
+      left: 50%;
+      transform: translate(-50%, -8px);
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(9, 9, 11, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 22px rgba(245, 158, 11, 0.18);
+      color: var(--text);
+      font-size: clamp(13px, 1.1vw, 16px);
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      white-space: nowrap;
+      max-width: min(70vw, 480px);
+    }
+
+    #toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #toastIcon {
+      flex-shrink: 0;
+      color: var(--accent-hover);
+      font-size: 1.15em;
+      line-height: 1;
+    }
+
+    #toastText {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toastIcon.toast-hq-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: var(--accent-soft);
+      color: var(--accent-on-soft-strong);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      vertical-align: middle;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.22);
+    }
+
+    #toastIcon.toast-hq-badge.is-off {
+      opacity: 0.55;
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      box-shadow: none;
+    }
+
+    /* Overlay d'infos station (alterne bas-gauche / bas-droite anti-marquage OLED) */
+    #stationHud {
+      position: absolute;
+      bottom: var(--safe-y);
+      left: var(--safe-x);
+      right: var(--safe-x);
+      display: flex;
+      justify-content: flex-start;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    #stationHud.align-right {
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    #stationHud.is-hidden {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .station-card {
+      max-width: min(58vw, 820px);
+      transform: translate(var(--oled-shift-x, 0px), var(--oled-shift-y, 0px));
+      transition: transform 2s ease;
+    }
+
+    .station-title-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    #stationHud.align-right .station-title-row {
+      justify-content: flex-end;
+    }
+
+    #stationName {
+      min-width: 0;
+      font-size: clamp(28px, 3.6vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      color: var(--text);
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #hqBadge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: var(--accent-soft);
+      color: var(--accent-on-soft-strong);
+      font-size: clamp(11px, 1vw, 14px);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+    }
+
+    #hqBadge[hidden] {
+      display: none;
+    }
+
+    .station-meta {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(15px, 1.45vw, 22px);
+      font-weight: 450;
+      color: var(--text-secondary);
+      text-shadow: 0 1px 16px rgba(0, 0, 0, 0.95);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+    }
+
+    .status-dot.is-live {
+      background: var(--live);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.75);
+      animation: livePulse 2.4s ease-in-out infinite;
+    }
+
+    .status-dot.is-loading {
+      background: var(--accent-hover);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+      animation: livePulse 1s ease-in-out infinite;
+    }
+
+    .status-dot.is-paused {
+      background: var(--text-muted);
+      box-shadow: none;
+    }
+
+    .status-dot.is-error {
+      background: var(--danger);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.65);
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.52; transform: scale(0.88); }
+    }
+
+    #stationCoords {
+      margin-top: 8px;
+      font-size: clamp(12px, 1vw, 15px);
+      letter-spacing: 0.08em;
+      color: rgba(252, 211, 77, 0.72);
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #stationCoords.is-visible {
+      opacity: 1;
+    }
+
+    #errorBanner {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: var(--danger-soft);
+      color: var(--danger-text);
+      font-size: clamp(12px, 1.05vw, 15px);
+    }
+
+    #errorBanner[hidden] {
+      display: none;
+    }
+
+    /* Aide télécommande très discrète affichée temporairement avec le HUD haut */
+    #controlsHint {
+      position: absolute;
+      bottom: calc(var(--safe-y) + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(9, 9, 11, 0.84);
+      border: 1px solid rgba(245, 158, 11, 0.24);
+      color: var(--text-secondary);
+      font-size: clamp(11px, 0.92vw, 13px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      white-space: nowrap;
+    }
+
+    #controlsHint.is-visible {
+      opacity: 1;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.36);
+      color: var(--accent-on-soft);
+      font-size: 0.9em;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    /* ============================================================
+       Menu overlay flottant (sans backdrop-filter pour fluidité TV)
+       ============================================================ */
+    #menuOverlay {
+      position: fixed;
+      top: clamp(18px, 3vh, 36px);
+      right: clamp(18px, 2.8vw, 44px);
+      bottom: clamp(18px, 3vh, 36px);
+      width: min(460px, 42vw);
+      min-width: 310px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-amber);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.78),
+        0 0 36px rgba(245, 158, 11, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      z-index: 10;
+      transform: translateX(calc(100% + 48px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    #menuOverlay.is-open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .menu-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .menu-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .tv-focusable {
+      outline: none;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    }
+
+    .tv-focusable.is-focused,
+    .tv-focusable:focus-visible {
+      box-shadow: var(--focus-ring);
+      border-color: rgba(251, 191, 36, 0.9) !important;
+      z-index: 2;
+    }
+
+    .tab-btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-btn.is-active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--accent-on-soft-strong);
+    }
+
+    .tab-count {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .tab-btn.is-active .tab-count {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--accent-on-soft);
+    }
+
+    #exploreControls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #exploreControls[hidden] {
+      display: none;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #searchInput {
+      flex: 1;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.55);
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    #searchInput::placeholder {
+      color: var(--text-muted);
+    }
+
+    #countryToggleBtn {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #countryToggleBtn.is-active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--accent-on-soft-strong);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn.is-active {
+      background: var(--accent);
+      border-color: var(--accent-hover);
+      color: #09090B;
+    }
+
+    .chip-btn.chip-hq.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-hover);
+      color: var(--accent-on-soft-strong);
+    }
+
+    /* Grille de pays intégrée au panneau (remplace <select> natif) */
+    #countryGridPanel {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      background: rgba(0, 0, 0, 0.52);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    #countryGridPanel[hidden] {
+      display: none;
+    }
+
+    .country-btn {
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .country-btn.is-active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: var(--accent-on-soft-strong);
+    }
+
+    .list-status {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    #stationList {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(245, 158, 11, 0.35) transparent;
+    }
+
+    #stationList::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #stationList::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
+    }
+
+    .station-item {
+      width: 100%;
+      flex-shrink: 0;
+      min-height: 60px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .station-item.is-playing {
+      background: rgba(245, 158, 11, 0.10);
+      border-color: rgba(245, 158, 11, 0.42);
+    }
+
+    .station-item.is-long-pressing {
+      transform: scale(0.985);
+      border-color: var(--accent-hover);
+    }
+
+    .station-item.is-removed-fav {
+      opacity: 0.45;
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .station-item.is-removed-fav .station-item-name {
+      color: var(--text-secondary);
+    }
+
+    .station-item-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .station-item-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .station-item-meta {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-hq {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--accent-on-soft-strong);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .station-item-fav {
+      font-size: 18px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      line-height: 1;
+      padding: 2px;
+    }
+
+    .station-item-fav.is-fav {
+      color: var(--accent-hover);
+      text-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .menu-footer {
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="Interface Onde TV — Terre PS3">
+    <canvas id="globeCanvas"></canvas>
+    <div id="sceneFade" aria-hidden="true"></div>
+    <div id="vignette" aria-hidden="true"></div>
+
+    <header id="topHud" class="is-visible">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Onde TV</span>
+      </div>
+      <div class="scene-indicator">
+        <span id="sceneLabel">Continent / Région</span>
+        <span class="scene-steps" aria-hidden="true">
+          <span class="scene-step is-active" data-step="0"></span>
+          <span class="scene-step" data-step="1"></span>
+          <span class="scene-step" data-step="2"></span>
+        </span>
+      </div>
+    </header>
+
+    <div id="toast" role="status" aria-live="polite">
+      <span id="toastIcon" aria-hidden="true">♥</span>
+      <span id="toastText"></span>
+    </div>
+
+    <div id="controlsHint" aria-hidden="true">
+      <span><span class="kbd">OK</span>Menu</span>
+      <span>•</span>
+      <span><span class="kbd">OK long</span>HQ</span>
+      <span>•</span>
+      <span><span class="kbd">↑</span>Source</span>
+      <span>•</span>
+      <span><span class="kbd">↑ long</span>Favoris</span>
+    </div>
+
+    <section id="stationHud" aria-live="polite">
+      <div class="station-card">
+        <div class="station-title-row">
+          <h1 id="stationName">Onde TV</h1>
+          <span id="hqBadge" hidden aria-label="Haute qualité (192 kbps et +)">HQ</span>
+        </div>
+        <div class="station-meta">
+          <span id="statusDot" class="status-dot is-paused" aria-hidden="true"></span>
+          <span id="stationMetaText">Prêt</span>
+        </div>
+        <div id="stationCoords" aria-hidden="true"></div>
+        <div id="errorBanner" hidden></div>
+      </div>
+    </section>
+
+    <aside id="menuOverlay" aria-label="Menu des stations Onde TV" aria-hidden="true">
+      <div class="menu-header">
+        <div class="menu-tabs" role="tablist">
+          <button type="button" id="tabExplore" class="tab-btn is-active tv-focusable" role="tab" aria-selected="true" data-nav="tab">
+            Explorer
+          </button>
+          <button type="button" id="tabFavorites" class="tab-btn tv-focusable" role="tab" aria-selected="false" data-nav="tab">
+            <span>Favoris</span>
+            <span id="favCountBadge" class="tab-count">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="exploreControls">
+        <div class="search-row">
+          <input
+            id="searchInput"
+            class="tv-focusable"
+            type="search"
+            inputmode="search"
+            placeholder="Rechercher une radio…"
+            aria-label="Rechercher une station"
+            autocomplete="off"
+          />
+          <button type="button" id="countryToggleBtn" class="tv-focusable" aria-expanded="false">
+            <span id="countryToggleLabel">Pays : Tous</span>
+          </button>
+        </div>
+
+        <div id="chipsRow" class="chips-row" aria-label="Filtres rapides">
+          <button type="button" id="chipHq" class="chip-btn chip-hq tv-focusable" data-filter="hq" aria-pressed="false">HQ 192+</button>
+          <button type="button" class="chip-btn tv-focusable" data-genre="hip-hop" aria-pressed="false">Hip-hop</button>
+          <button type="button" class="chip-btn tv-focusable" data-genre="jazz" aria-pressed="false">Jazz</button>
+          <button type="button" class="chip-btn tv-focusable" data-genre="lofi" aria-pressed="false">Lofi</button>
+          <button type="button" class="chip-btn tv-focusable" data-genre="rock" aria-pressed="false">Rock</button>
+          <button type="button" class="chip-btn tv-focusable" data-genre="electronic" aria-pressed="false">Electro</button>
+          <button type="button" class="chip-btn tv-focusable" data-genre="soul" aria-pressed="false">Soul</button>
+          <button type="button" class="chip-btn tv-focusable" data-genre="classical" aria-pressed="false">Classique</button>
+        </div>
+
+        <div id="countryGridPanel" hidden aria-label="Choisir un pays"></div>
+      </div>
+
+      <div class="list-status">
+        <span id="listStatusText">Stations recommandées</span>
+        <span id="listHintText">Appui long OK : ♥</span>
+      </div>
+
+      <div id="stationList" role="listbox" aria-label="Liste des stations"></div>
+
+      <div class="menu-footer">
+        <span><span class="kbd">OK</span>Lire &nbsp;•&nbsp; <span class="kbd">OK long</span>Favori</span>
+        <span><span class="kbd">Retour</span>Fermer</span>
+      </div>
+    </aside>
+  </main>
+
+  <audio id="audioPlayer" preload="none"></audio>
+
+  <script src="./vendor/d3-array.min.js"></script>
+  <script src="./vendor/d3-geo.min.js"></script>
+  <script src="./vendor/topojson-client.min.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      // ============================================================
+      // 1. Constantes & configuration Onde TV
+      // ============================================================
+      const API_BASE = "https://de1.api.radio-browser.info/json";
+      const STORAGE_FAVS = "onde_webradio_favorites_v1";
+      const STORAGE_LAST_STATION = "onde_tv_last_station_v1";
+      const HQ_MIN_BITRATE = 192;
+      const TARGET_FPS = 30;
+      const FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
+      const PLAN_DURATION_MS = 20000;
+      const FADE_DURATION_MS = 950;
+      const TOP_HUD_IDLE_MS = 5000;
+      const TOAST_DURATION_MS = 2200;
+      const STREAM_TIMEOUT_MS = 7500;
+      const LONG_PRESS_MS = 500;
+
+      // ISO-3166-1 alpha-2 -> [numericId dans countries-110m.json, lat, lon]
+      const COUNTRY_MAP = {
+        AF:["004",33.9,67.7],AL:["008",41.1,20.2],DZ:["012",28.0,1.7],AR:["032",-34.6,-58.4],
+        AM:["051",40.1,44.5],AU:["036",-25.3,133.8],AT:["040",47.5,14.6],AZ:["031",40.4,49.9],
+        BD:["050",23.7,90.4],BY:["112",53.7,28.0],BE:["056",50.5,4.5],BO:["068",-16.3,-63.6],
+        BA:["070",43.9,17.7],BR:["076",-14.2,-51.9],BG:["100",42.7,25.5],CM:["120",7.4,12.4],
+        CA:["124",56.1,-106.3],CL:["152",-33.4,-70.7],CN:["156",35.9,104.2],CO:["170",4.6,-74.3],
+        CR:["188",9.9,-84.1],HR:["191",45.1,15.2],CU:["192",21.5,-77.8],CY:["196",35.1,33.4],
+        CZ:["203",49.8,15.5],DK:["208",56.3,9.5],DO:["214",18.7,-70.2],EC:["218",-1.8,-78.2],
+        EG:["818",26.8,30.8],SV:["222",13.8,-88.9],EE:["233",58.6,25.0],ET:["231",9.1,40.5],
+        FI:["246",61.9,25.7],FR:["250",46.6,2.2],GE:["268",42.3,43.4],DE:["276",51.2,10.5],
+        GH:["288",7.9,-1.0],GR:["300",39.1,21.8],GT:["320",15.8,-90.2],HK:["",22.3,114.2],
+        HU:["348",47.2,19.5],IS:["352",64.9,-19.0],IN:["356",20.6,79.0],ID:["360",-2.5,118.0],
+        IR:["364",32.4,53.7],IQ:["368",33.2,43.7],IE:["372",53.4,-8.2],IL:["376",31.0,34.9],
+        IT:["380",41.9,12.6],CI:["384",7.5,-5.5],JM:["388",18.1,-77.3],JP:["392",36.2,138.3],
+        JO:["400",30.6,36.2],KZ:["398",48.0,66.9],KE:["404",-0.0,37.9],KR:["410",35.9,127.8],
+        KW:["414",29.3,47.5],LV:["428",56.9,24.6],LB:["422",33.9,35.9],LT:["440",55.2,23.9],
+        LU:["442",49.8,6.1],MY:["458",4.2,101.9],MT:["",35.9,14.4],MX:["484",23.6,-102.6],
+        MD:["498",47.4,28.4],MC:["",43.7,7.4],MA:["504",31.8,-7.1],NP:["524",28.4,84.1],
+        NL:["528",52.1,5.3],NZ:["554",-40.9,174.9],NG:["566",9.1,8.7],NO:["578",60.5,8.5],
+        PK:["586",30.4,69.3],PA:["591",8.5,-80.8],PY:["600",-23.4,-58.4],PE:["604",-9.2,-75.0],
+        PH:["608",12.9,121.8],PL:["616",51.9,19.1],PT:["620",39.4,-8.2],PR:["630",18.2,-66.6],
+        QA:["634",25.4,51.2],RO:["642",45.9,25.0],RU:["643",55.8,37.6],SA:["682",23.9,45.1],
+        SN:["686",14.5,-14.5],RS:["688",44.0,21.0],SG:["",1.35,103.8],SK:["703",48.7,19.7],
+        SI:["705",46.2,14.9],ZA:["710",-30.6,22.9],ES:["724",40.5,-3.7],LK:["144",7.9,80.8],
+        SE:["752",60.1,18.6],CH:["756",46.8,8.2],TW:["158",23.7,121.0],TH:["764",15.9,100.9],
+        TN:["788",33.9,9.5],TR:["792",39.0,35.2],UA:["804",48.4,31.2],AE:["784",23.4,53.8],
+        GB:["826",55.4,-3.4],US:["840",39.8,-98.6],UY:["858",-32.5,-55.8],UZ:["860",41.4,64.6],
+        VE:["862",6.4,-66.6],VN:["704",14.1,108.3],
+      };
+
+      const COUNTRY_CHOICES = [
+        { code: "", label: "Tous" },
+        { code: "FR", label: "FR" },
+        { code: "BE", label: "BE" },
+        { code: "CH", label: "CH" },
+        { code: "CA", label: "CA" },
+        { code: "GB", label: "GB" },
+        { code: "US", label: "US" },
+        { code: "DE", label: "DE" },
+        { code: "ES", label: "ES" },
+        { code: "IT", label: "IT" },
+        { code: "PT", label: "PT" },
+        { code: "NL", label: "NL" },
+        { code: "JP", label: "JP" },
+        { code: "BR", label: "BR" },
+        { code: "MA", label: "MA" },
+        { code: "SE", label: "SE" },
+      ];
+
+      // Stations intégrées (secours hors ligne & choix HQ aléatoire au premier lancement)
+      const FALLBACK_STATIONS = [
+        {
+          stationuuid: "demo-fip",
+          name: "FIP",
+          url_resolved: "https://icecast.radiofrance.fr/fip-hifi.aac",
+          country: "France",
+          countrycode: "FR",
+          city: "Paris",
+          geo_lat: 48.8566,
+          geo_long: 2.3522,
+          bitrate: 192,
+          tags: "eclectic,jazz,soul,rock,electronic",
+        },
+        {
+          stationuuid: "demo-fip-jazz",
+          name: "FIP Jazz",
+          url_resolved: "https://icecast.radiofrance.fr/fipjazz-hifi.aac",
+          country: "France",
+          countrycode: "FR",
+          city: "Paris",
+          geo_lat: 48.8566,
+          geo_long: 2.3522,
+          bitrate: 192,
+          tags: "jazz,soul",
+        },
+        {
+          stationuuid: "demo-fip-hiphop",
+          name: "FIP Hip-Hop",
+          url_resolved: "https://icecast.radiofrance.fr/fiphiphop-hifi.aac",
+          country: "France",
+          countrycode: "FR",
+          city: "Paris",
+          geo_lat: 48.8566,
+          geo_long: 2.3522,
+          bitrate: 192,
+          tags: "hip-hop,rap",
+        },
+        {
+          stationuuid: "demo-fip-rock",
+          name: "FIP Rock",
+          url_resolved: "https://icecast.radiofrance.fr/fiprock-hifi.aac",
+          country: "France",
+          countrycode: "FR",
+          city: "Paris",
+          geo_lat: 48.8566,
+          geo_long: 2.3522,
+          bitrate: 192,
+          tags: "rock,indie",
+        },
+        {
+          stationuuid: "demo-fip-electro",
+          name: "FIP Electro",
+          url_resolved: "https://icecast.radiofrance.fr/fipelectro-hifi.aac",
+          country: "France",
+          countrycode: "FR",
+          city: "Paris",
+          geo_lat: 48.8566,
+          geo_long: 2.3522,
+          bitrate: 192,
+          tags: "electronic,electro",
+        },
+        {
+          stationuuid: "demo-somafm-groove",
+          name: "SomaFM Groove Salad",
+          url_resolved: "https://ice2.somafm.com/groovesalad-256-mp3",
+          country: "États-Unis",
+          countrycode: "US",
+          city: "San Francisco",
+          geo_lat: 37.7749,
+          geo_long: -122.4194,
+          bitrate: 256,
+          tags: "lofi,ambient,electronic,chillout",
+        },
+        {
+          stationuuid: "demo-rp-main",
+          name: "Radio Paradise",
+          url_resolved: "https://stream.radioparadise.com/aac-320",
+          country: "États-Unis",
+          countrycode: "US",
+          city: "Paradise",
+          geo_lat: 39.7596,
+          geo_long: -121.6219,
+          bitrate: 320,
+          tags: "rock,eclectic,indie,soul",
+        },
+        {
+          stationuuid: "demo-swiss-jazz",
+          name: "Radio Swiss Jazz",
+          url_resolved: "https://stream.srg-ssr.ch/m/rsj/mp3_128",
+          country: "Suisse",
+          countrycode: "CH",
+          city: "Bâle",
+          geo_lat: 47.5596,
+          geo_long: 7.5886,
+          bitrate: 128,
+          tags: "jazz,soul",
+        },
+        {
+          stationuuid: "demo-nts1",
+          name: "NTS Radio 1",
+          url_resolved: "https://stream-relay-geo.ntslive.net/stream",
+          country: "Royaume-Uni",
+          countrycode: "GB",
+          city: "Londres",
+          geo_lat: 51.5072,
+          geo_long: -0.1276,
+          bitrate: 128,
+          tags: "electronic,hip-hop,eclectic",
+        },
+        {
+          stationuuid: "demo-shonan",
+          name: "Shonan Beach FM",
+          url_resolved: "https://shonanbeachfm.out.airtime.pro/shonanbeachfm_a",
+          country: "Japon",
+          countrycode: "JP",
+          city: "Zushi",
+          geo_lat: 35.2913,
+          geo_long: 139.5699,
+          bitrate: 128,
+          tags: "jazz,lofi,chillout",
+        },
+        {
+          stationuuid: "demo-france-musique",
+          name: "France Musique",
+          url_resolved: "https://icecast.radiofrance.fr/francemusique-hifi.aac",
+          country: "France",
+          countrycode: "FR",
+          city: "Paris",
+          geo_lat: 48.8566,
+          geo_long: 2.3522,
+          bitrate: 192,
+          tags: "classical,jazz",
+        },
+      ];
+
+      // 3 plans de caméra façon « Terre PS3 »
+      const CAMERA_PLANS = [
+        { id: "continent", label: "Continent / Région", scaleFactor: 0.44, driftLon: 5.5, driftLat: 1.4, showCoords: false },
+        { id: "country", label: "Pays", scaleFactor: 1.05, driftLon: 1.8, driftLat: 0.6, showCoords: false },
+        { id: "city", label: "Ville / Coordonnées", scaleFactor: 2.15, driftLon: 0.65, driftLat: 0.25, showCoords: true },
+      ];
+
+      // ============================================================
+      // 2. Références DOM & état global
+      // ============================================================
+      const canvas = document.getElementById("globeCanvas");
+      const ctx = canvas.getContext("2d");
+      const sceneFade = document.getElementById("sceneFade");
+      const topHud = document.getElementById("topHud");
+      const sceneLabel = document.getElementById("sceneLabel");
+      const sceneStepEls = Array.from(document.querySelectorAll(".scene-step"));
+      const toastEl = document.getElementById("toast");
+      const toastIconEl = document.getElementById("toastIcon");
+      const toastTextEl = document.getElementById("toastText");
+      const controlsHintEl = document.getElementById("controlsHint");
+      const stationHud = document.getElementById("stationHud");
+      const stationNameEl = document.getElementById("stationName");
+      const hqBadgeEl = document.getElementById("hqBadge");
+      const statusDotEl = document.getElementById("statusDot");
+      const stationMetaTextEl = document.getElementById("stationMetaText");
+      const stationCoordsEl = document.getElementById("stationCoords");
+      const errorBannerEl = document.getElementById("errorBanner");
+      const audio = document.getElementById("audioPlayer");
+
+      // Menu overlay
+      const menuOverlay = document.getElementById("menuOverlay");
+      const tabExploreBtn = document.getElementById("tabExplore");
+      const tabFavoritesBtn = document.getElementById("tabFavorites");
+      const favCountBadge = document.getElementById("favCountBadge");
+      const exploreControls = document.getElementById("exploreControls");
+      const searchInput = document.getElementById("searchInput");
+      const countryToggleBtn = document.getElementById("countryToggleBtn");
+      const countryToggleLabel = document.getElementById("countryToggleLabel");
+      const chipHqBtn = document.getElementById("chipHq");
+      const genreChipBtns = Array.from(document.querySelectorAll(".chip-btn[data-genre]"));
+      const countryGridPanel = document.getElementById("countryGridPanel");
+      const listStatusText = document.getElementById("listStatusText");
+      const stationListEl = document.getElementById("stationList");
+
+      // État des stations & lecture
+      let favorites = [];
+      let favoritesViewList = null; // instantané affiché dans l'onglet Favoris (purge à la sortie)
+      let exploreStations = FALLBACK_STATIONS.map(normalizeStation);
+      let activePlaylist = []; // liste parcourue par ← / →
+      let currentStation = null;
+      let playbackState = "paused"; // "paused" | "loading" | "playing" | "error"
+      let lastErrorMessage = "";
+      let wantsPlay = false;
+      let streamWatchdog = null;
+      let autoSkipTimer = null;
+      let consecutiveFailures = 0;
+
+      // État du menu overlay & filtres Explorer
+      let menuOpen = false;
+      let menuTab = "explore"; // "explore" | "favorites"
+      let filterHq = false;
+      let filterGenre = "";
+      let filterCountry = "";
+      let countryGridOpen = false;
+      let searchDebounceTimer = null;
+      let fetchController = null;
+      let focusables = [];
+      let focusedIndex = 0;
+      let okLongPressTimer = null;
+      let okLongPressHandled = false;
+      let okPressedTarget = null;
+      let okKeyIsDown = false;
+      let mapOkTimer = null;
+      let mapOkHandled = false;
+      let mapOkDown = false;
+      let mapUpTimer = null;
+      let mapUpHandled = false;
+      let mapUpDown = false;
+
+      // État des plans & anti-marquage OLED
+      let planIndex = 0;
+      let hudAlignRight = false;
+      let planElapsedMs = 0;
+      let isTransitioningPlan = false;
+      let planFadeTimeout = null;
+      let controlsHintTimer = null;
+      let topHudCycleActive = true;
+      let toastTimer = null;
+
+      // État du moteur Canvas 2D / globe
+      let viewportW = window.innerWidth;
+      let viewportH = window.innerHeight;
+      let dpr = 1;
+      let globeDataState = "idle";
+      let globeProjection = null;
+      let globePath = null;
+      let globeCountries = null;
+      let globeBorders = null;
+      let globeCountryById = new Map();
+      let globeGraticuleCoarse = null;
+      let globeGraticuleFine = null;
+      let stars = [];
+      let targetCoord = [2.3522, 48.8566];
+      let targetIsoNum = "250";
+      let hasPreciseCoords = true;
+      let pulsePhase = 0;
+      let lastFrameTs = 0;
+      let lastDrawTs = 0;
+      let renderLoopId = 0;
+
+      // ============================================================
+      // 3. Structure prête pour futur receiver Google Cast (non actif)
+      // ============================================================
+      const CastReceiverAdapter = {
+        enabled: false,
+        namespace: "urn:x-cast:com.onde.webradio",
+        init() {
+          this.enabled = false;
+        },
+        handleMessage(payload) {
+          if (!payload || typeof payload !== "object") return;
+          if (payload.type === "LOAD_STATION" && payload.station) {
+            playStationObject(normalizeStation(payload.station), {
+              autoplay: payload.autoplay !== false,
+              userInitiated: true,
+            });
+          } else if (payload.type === "PLAY") {
+            playCurrentStation({ userInitiated: true });
+          } else if (payload.type === "PAUSE") {
+            pausePlayback();
+          } else if (payload.type === "NEXT") {
+            stepStation(1);
+          } else if (payload.type === "PREV") {
+            stepStation(-1);
+          }
+        },
+        notifyState() {
+          if (!this.enabled) return;
+        },
+      };
+      window.OndeCastBridge = CastReceiverAdapter;
+
+      // ============================================================
+      // 4. Utilitaires stations, favoris & persistance
+      // ============================================================
+      function normalizeStation(raw) {
+        const url = String((raw && (raw.url_resolved || raw.url)) || "").trim();
+        const lat = Number(raw && raw.geo_lat);
+        const lon = Number(raw && raw.geo_long);
+        const validGeo =
+          Number.isFinite(lat) &&
+          Number.isFinite(lon) &&
+          !(lat === 0 && lon === 0) &&
+          lat >= -90 && lat <= 90 &&
+          lon >= -180 && lon <= 180;
+
+        const name = String((raw && raw.name) || "Station inconnue").trim() || "Station inconnue";
+        const uuid = String((raw && raw.stationuuid) || `${name.toLowerCase()}::${url}`);
+
+        return {
+          stationuuid: uuid,
+          name,
+          url_resolved: url,
+          country: String((raw && raw.country) || "").trim(),
+          countrycode: String((raw && raw.countrycode) || "").trim().toUpperCase(),
+          city: String((raw && raw.city) || "").trim(),
+          geo_lat: validGeo ? lat : null,
+          geo_long: validGeo ? lon : null,
+          bitrate: Number(raw && raw.bitrate) || 0,
+          codec: String((raw && raw.codec) || "").trim(),
+          tags: String((raw && raw.tags) || "").trim(),
+          favicon: String((raw && raw.favicon) || "").trim(),
+        };
+      }
+
+      function stationKey(station) {
+        if (!station) return "";
+        return station.stationuuid || station.url_resolved || station.name.toLowerCase();
+      }
+
+      function sortStationsAlphabetically(list) {
+        return list.slice().sort((a, b) =>
+          formatStationDisplayName(a.name).localeCompare(
+            formatStationDisplayName(b.name),
+            "fr",
+            { sensitivity: "base" }
+          )
+        );
+      }
+
+      function loadFavorites() {
+        try {
+          const raw = localStorage.getItem(STORAGE_FAVS);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          const cleaned = parsed
+            .map(normalizeStation)
+            .filter((s) => /^https?:\/\//i.test(s.url_resolved));
+          return sortStationsAlphabetically(cleaned);
+        } catch {
+          return [];
+        }
+      }
+
+      function saveFavorites() {
+        try {
+          localStorage.setItem(STORAGE_FAVS, JSON.stringify(favorites));
+        } catch {
+          // ignore
+        }
+      }
+
+      function isFavorite(station) {
+        const key = stationKey(station);
+        if (!key) return false;
+        return favorites.some((f) => stationKey(f) === key || (station.url_resolved && f.url_resolved === station.url_resolved));
+      }
+
+      function toggleFavorite(station) {
+        if (!station) return false;
+        const key = stationKey(station);
+        const existingIdx = favorites.findIndex(
+          (f) => stationKey(f) === key || (station.url_resolved && f.url_resolved === station.url_resolved)
+        );
+        let added = false;
+        if (existingIdx >= 0) {
+          favorites.splice(existingIdx, 1);
+          added = false;
+        } else {
+          favorites.push(normalizeStation(station));
+          favorites = sortStationsAlphabetically(favorites);
+          added = true;
+        }
+        saveFavorites();
+        updateFavCount();
+        const displayName = formatStationDisplayName(station.name);
+        showToast(added ? "♥" : "♡", added ? `Ajouté aux favoris : ${displayName}` : `Retiré des favoris : ${displayName}`);
+        if (menuOpen) {
+          if (menuTab === "favorites") {
+            listStatusText.textContent = `${favorites.length} favori${favorites.length > 1 ? "s" : ""}`;
+            // Si on vient d'ajouter une station absente de la vue courante, on l'intègre
+            if (added && favoritesViewList && !favoritesViewList.some((f) => stationKey(f) === key)) {
+              favoritesViewList = favorites.slice();
+              renderStationList();
+            } else {
+              syncFavoriteIconsInList();
+            }
+          } else {
+            syncFavoriteIconsInList();
+          }
+        }
+        return added;
+      }
+
+      function loadLastStation() {
+        try {
+          const raw = localStorage.getItem(STORAGE_LAST_STATION);
+          if (!raw) return null;
+          const s = normalizeStation(JSON.parse(raw));
+          return /^https?:\/\//i.test(s.url_resolved) ? s : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveLastStation(station) {
+        if (!station || !/^https?:\/\//i.test(station.url_resolved)) return;
+        try {
+          localStorage.setItem(STORAGE_LAST_STATION, JSON.stringify(station));
+        } catch {
+          // ignore
+        }
+      }
+
+      function pickInitialStation() {
+        const last = loadLastStation();
+        if (last) return last;
+
+        if (favorites.length > 0) {
+          return favorites[Math.floor(Math.random() * favorites.length)];
+        }
+
+        const hqFallbacks = FALLBACK_STATIONS.filter((s) => s.bitrate >= HQ_MIN_BITRATE);
+        const pool = hqFallbacks.length > 0 ? hqFallbacks : FALLBACK_STATIONS;
+        return normalizeStation(pool[Math.floor(Math.random() * pool.length)]);
+      }
+
+      function formatBitrate(bitrate) {
+        const n = Number(bitrate);
+        return Number.isFinite(n) && n > 0 ? `${Math.round(n)} kbps` : "";
+      }
+
+      function formatCoords(lon, lat) {
+        const latDir = lat >= 0 ? "N" : "S";
+        const lonDir = lon >= 0 ? "E" : "O";
+        return `${Math.abs(lat).toFixed(2)}° ${latDir}  •  ${Math.abs(lon).toFixed(2)}° ${lonDir}`;
+      }
+
+      function resolveStationGeo(station) {
+        if (!station) return;
+        const code = (station.countrycode || "").trim().toUpperCase();
+        const entry = COUNTRY_MAP[code] || null;
+        const isoNum = entry && entry[0] ? entry[0] : null;
+        let coord = null;
+        let precise = false;
+
+        if (station.geo_lat != null && station.geo_long != null) {
+          coord = [station.geo_long, station.geo_lat];
+          precise = true;
+        } else if (entry) {
+          coord = [entry[2], entry[1]];
+          precise = false;
+        } else if (globeDataState === "ready" && globeCountries && station.country && window.d3) {
+          const needle = station.country.trim().toLowerCase();
+          const match = globeCountries.features.find(
+            (f) => f.properties && f.properties.name && f.properties.name.toLowerCase() === needle
+          );
+          if (match) {
+            const c = d3.geoCentroid(match);
+            if (Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+              coord = c;
+            }
+          }
+        }
+
+        targetIsoNum = isoNum;
+        hasPreciseCoords = precise;
+        if (coord) targetCoord = coord;
+      }
+
+      function getCurrentPlaylist() {
+        if (menuTab === "favorites" && favorites.length > 0) return favorites;
+        if (activePlaylist.length > 0) return activePlaylist;
+        return FALLBACK_STATIONS;
+      }
+
+      // ============================================================
+      // 5. Audio avec timeout & bascule automatique résiliente
+      // ============================================================
+      function clearStreamTimers() {
+        if (streamWatchdog) {
+          clearTimeout(streamWatchdog);
+          streamWatchdog = null;
+        }
+        if (autoSkipTimer) {
+          clearTimeout(autoSkipTimer);
+          autoSkipTimer = null;
+        }
+      }
+
+      function setPlaybackState(nextState, errorMessage = "") {
+        playbackState = nextState;
+        lastErrorMessage = errorMessage;
+        updateHud();
+        CastReceiverAdapter.notifyState();
+      }
+
+      function scheduleAutoSkip(reasonMessage) {
+        clearStreamTimers();
+        const playlist = getCurrentPlaylist();
+        const maxRetries = Math.min(playlist.length, 6);
+
+        consecutiveFailures += 1;
+        if (playlist.length <= 1 || consecutiveFailures >= maxRetries) {
+          wantsPlay = false;
+          setPlaybackState("error", "Aucun flux accessible actuellement — vérifiez la connexion.");
+          return;
+        }
+
+        setPlaybackState("error", `${reasonMessage} — passage à la station suivante…`);
+        autoSkipTimer = setTimeout(() => {
+          if (!wantsPlay) return;
+          stepStation(1, { preserveFailureCount: true, silentTransition: true });
+        }, 1200);
+      }
+
+      function playCurrentStation(options = {}) {
+        const station = currentStation;
+        if (!station || !station.url_resolved) {
+          scheduleAutoSkip("Flux introuvable");
+          return;
+        }
+        if (options.userInitiated) {
+          consecutiveFailures = 0;
+        }
+        clearStreamTimers();
+        wantsPlay = true;
+
+        if (audio.src !== station.url_resolved) {
+          audio.src = station.url_resolved;
+          audio.load();
+        }
+        setPlaybackState("loading");
+
+        streamWatchdog = setTimeout(() => {
+          if (wantsPlay && playbackState === "loading") {
+            scheduleAutoSkip("Délai dépassé");
+          }
+        }, STREAM_TIMEOUT_MS);
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((err) => {
+            if (!wantsPlay) return;
+            if (err && err.name === "NotAllowedError") {
+              clearStreamTimers();
+              wantsPlay = false;
+              setPlaybackState("paused", "Appuyez sur ↓ pour lancer l'audio");
+            } else {
+              scheduleAutoSkip("Flux indisponible");
+            }
+          });
+        }
+      }
+
+      function pausePlayback() {
+        clearStreamTimers();
+        wantsPlay = false;
+        try {
+          audio.pause();
+        } catch {
+          // ignore
+        }
+        setPlaybackState("paused");
+      }
+
+      function togglePlayback() {
+        if (playbackState === "playing" || playbackState === "loading") {
+          pausePlayback();
+        } else {
+          playCurrentStation({ userInitiated: true });
+        }
+      }
+
+      function playStationObject(station, options = {}) {
+        if (!station) return;
+        const shouldPlay = options.autoplay !== undefined ? options.autoplay : true;
+        if (options.userInitiated) {
+          consecutiveFailures = 0;
+        }
+
+        currentStation = normalizeStation(station);
+        saveLastStation(currentStation);
+        lastErrorMessage = "";
+
+        if (options.silentTransition) {
+          planIndex = 0;
+          planElapsedMs = 0;
+          resolveStationGeo(currentStation);
+          startTopHudCycle();
+          updateHud();
+        } else {
+          startTopHudCycle();
+          triggerPlanTransition(0, {
+            toggleAlign: true,
+            afterSwap: () => {
+              resolveStationGeo(currentStation);
+            },
+          });
+        }
+
+        if (shouldPlay) {
+          playCurrentStation({ userInitiated: Boolean(options.userInitiated) });
+        } else {
+          updateHud();
+        }
+
+        if (menuOpen) {
+          syncPlayingHighlightInList();
+        }
+      }
+
+      function stepStation(delta, options = {}) {
+        const list = getCurrentPlaylist();
+        if (list.length === 0) return;
+        const curKey = stationKey(currentStation);
+        let idx = list.findIndex((s) => stationKey(s) === curKey || (currentStation && s.url_resolved === currentStation.url_resolved));
+        if (idx < 0) idx = 0;
+        const nextIdx = ((idx + delta) % list.length + list.length) % list.length;
+
+        if (!options.preserveFailureCount) {
+          consecutiveFailures = 0;
+        }
+
+        playStationObject(list[nextIdx], {
+          autoplay: options.preserveFailureCount ? true : wantsPlay || playbackState === "playing" || playbackState === "loading",
+          userInitiated: !options.preserveFailureCount,
+          silentTransition: Boolean(options.silentTransition),
+        });
+      }
+
+      audio.addEventListener("playing", () => {
+        if (!wantsPlay) return;
+        clearStreamTimers();
+        consecutiveFailures = 0;
+        setPlaybackState("playing");
+      });
+
+      audio.addEventListener("waiting", () => {
+        if (wantsPlay && playbackState !== "error") {
+          setPlaybackState("loading");
+        }
+      });
+
+      audio.addEventListener("pause", () => {
+        if (!wantsPlay && playbackState !== "error") {
+          clearStreamTimers();
+          setPlaybackState("paused");
+        }
+      });
+
+      audio.addEventListener("error", () => {
+        if (!wantsPlay) return;
+        scheduleAutoSkip("Erreur de lecture");
+      });
+
+      // ============================================================
+      // 6. HUD, anti-marquage OLED & transitions 20 s
+      // ============================================================
+      function startTopHudCycle() {
+        topHudCycleActive = true;
+        topHud.classList.add("is-visible");
+      }
+
+      function hideTopHud() {
+        topHudCycleActive = false;
+        topHud.classList.remove("is-visible");
+      }
+
+      function wakeControlsHint() {
+        if (menuOpen) return;
+        controlsHintEl.classList.add("is-visible");
+        if (controlsHintTimer) clearTimeout(controlsHintTimer);
+        controlsHintTimer = setTimeout(() => {
+          if (!menuOpen) {
+            controlsHintEl.classList.remove("is-visible");
+          }
+        }, TOP_HUD_IDLE_MS);
+      }
+
+      function formatStationDisplayName(rawName) {
+        const name = String(rawName || "Station inconnue").trim();
+        if (!name) return "Station inconnue";
+        if (name.includes("||")) {
+          const head = name.split("||")[0].trim();
+          if (head) return head;
+        }
+        return name;
+      }
+
+      function showToast(icon, text, options = {}) {
+        toastIconEl.textContent = icon;
+        toastIconEl.className = "";
+        if (options.isHqBadge) {
+          toastIconEl.classList.add("toast-hq-badge");
+          if (options.hqOff) toastIconEl.classList.add("is-off");
+        }
+        toastTextEl.textContent = text;
+        toastEl.classList.add("is-visible");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("is-visible");
+        }, TOAST_DURATION_MS);
+      }
+
+      function toggleNavSource() {
+        const nextTab = menuTab === "favorites" ? "explore" : "favorites";
+        if (nextTab === "favorites" && favorites.length === 0) {
+          showToast("♡", "Aucun favori enregistré");
+          return;
+        }
+        setMenuTab(nextTab);
+        showToast(
+          nextTab === "favorites" ? "♥" : "◎",
+          nextTab === "favorites" ? "Source : Favoris" : "Source : Explorer"
+        );
+      }
+
+      function updateHud() {
+        const station = currentStation || FALLBACK_STATIONS[0];
+        const plan = CAMERA_PLANS[planIndex];
+        const isHq = station.bitrate >= HQ_MIN_BITRATE;
+
+        stationNameEl.textContent = formatStationDisplayName(station.name);
+        hqBadgeEl.hidden = !isHq;
+        sceneLabel.textContent = plan.label;
+
+        sceneStepEls.forEach((el, idx) => {
+          el.classList.toggle("is-active", idx === planIndex);
+        });
+
+        statusDotEl.className = "status-dot";
+        let stateLabel = "En direct";
+        if (playbackState === "playing") {
+          statusDotEl.classList.add("is-live");
+          stateLabel = "En direct";
+        } else if (playbackState === "loading") {
+          statusDotEl.classList.add("is-loading");
+          stateLabel = "Connexion…";
+        } else if (playbackState === "error") {
+          statusDotEl.classList.add("is-error");
+          stateLabel = "Hors ligne";
+        } else {
+          statusDotEl.classList.add("is-paused");
+          stateLabel = "En pause";
+        }
+
+        const countryLabel = station.country || station.countrycode || "International";
+        const bitrateLabel = formatBitrate(station.bitrate);
+        const detail = [countryLabel, bitrateLabel].filter(Boolean).join(" • ");
+        stationMetaTextEl.textContent = `${stateLabel} — ${detail}`;
+
+        if (plan.showCoords) {
+          const prefix = station.city ? `${station.city}  •  ` : "";
+          stationCoordsEl.textContent = `${prefix}${formatCoords(targetCoord[0], targetCoord[1])}`;
+          stationCoordsEl.classList.add("is-visible");
+        } else {
+          stationCoordsEl.classList.remove("is-visible");
+        }
+
+        if (lastErrorMessage) {
+          errorBannerEl.textContent = lastErrorMessage;
+          errorBannerEl.hidden = false;
+        } else {
+          errorBannerEl.hidden = true;
+        }
+
+        stationHud.classList.toggle("align-right", hudAlignRight);
+        const keyLen = (station.name || "").length;
+        const shiftX = Math.round(((planIndex * 7 + keyLen) % 13) - 6);
+        const shiftY = Math.round(((planIndex * 3 + keyLen * 2) % 9) - 4);
+        stationHud.style.setProperty("--oled-shift-x", `${shiftX}px`);
+        stationHud.style.setProperty("--oled-shift-y", `${shiftY}px`);
+      }
+
+      function triggerPlanTransition(nextPlanIndex, options = {}) {
+        if (isTransitioningPlan && planFadeTimeout) {
+          clearTimeout(planFadeTimeout);
+        }
+        isTransitioningPlan = true;
+        sceneFade.classList.add("is-fading");
+        stationHud.classList.add("is-hidden");
+
+        planFadeTimeout = setTimeout(() => {
+          planIndex = nextPlanIndex % CAMERA_PLANS.length;
+          planElapsedMs = 0;
+          if (options.toggleAlign !== false) {
+            hudAlignRight = !hudAlignRight;
+          }
+          if (typeof options.afterSwap === "function") {
+            options.afterSwap();
+          }
+          updateHud();
+
+          requestAnimationFrame(() => {
+            sceneFade.classList.remove("is-fading");
+            stationHud.classList.remove("is-hidden");
+            isTransitioningPlan = false;
+          });
+        }, FADE_DURATION_MS);
+      }
+
+      // ============================================================
+      // 7. Menu overlay flottant & Radio Browser API
+      // ============================================================
+      function updateFavCount() {
+        favCountBadge.textContent = String(favorites.length);
+      }
+
+      function buildCountryGrid() {
+        countryGridPanel.innerHTML = "";
+        COUNTRY_CHOICES.forEach((choice) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "country-btn tv-focusable";
+          if (choice.code === filterCountry) btn.classList.add("is-active");
+          btn.dataset.country = choice.code;
+          btn.textContent = choice.label;
+          btn.addEventListener("click", () => {
+            filterCountry = choice.code;
+            countryGridOpen = false;
+            updateCountryUi();
+            fetchExploreStations();
+            refreshFocusables(countryToggleBtn);
+          });
+          countryGridPanel.appendChild(btn);
+        });
+      }
+
+      function updateCountryUi() {
+        countryGridPanel.hidden = !countryGridOpen;
+        countryToggleBtn.setAttribute("aria-expanded", String(countryGridOpen));
+        countryToggleBtn.classList.toggle("is-active", Boolean(filterCountry) || countryGridOpen);
+        countryToggleLabel.textContent = filterCountry ? `Pays : ${filterCountry}` : "Pays : Tous";
+        Array.from(countryGridPanel.querySelectorAll(".country-btn")).forEach((btn) => {
+          btn.classList.toggle("is-active", btn.dataset.country === filterCountry);
+        });
+      }
+
+      function filterFallbackStations() {
+        const query = searchInput.value.trim().toLowerCase();
+        return FALLBACK_STATIONS.map(normalizeStation).filter((s) => {
+          if (filterHq && s.bitrate < HQ_MIN_BITRATE) return false;
+          if (filterCountry && s.countrycode !== filterCountry) return false;
+          if (filterGenre) {
+            const hay = `${s.name} ${s.tags}`.toLowerCase();
+            if (!hay.includes(filterGenre)) return false;
+          }
+          if (query) {
+            const hay = `${s.name} ${s.country} ${s.city} ${s.tags}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+      }
+
+      async function fetchExploreStations() {
+        if (fetchController) fetchController.abort();
+        fetchController = new AbortController();
+
+        const query = searchInput.value.trim();
+        const params = new URLSearchParams({
+          limit: "40",
+          hidebroken: "true",
+          order: "clickcount",
+          reverse: "true",
+        });
+        if (query) params.set("name", query);
+        if (filterGenre) params.set("tag", filterGenre);
+        if (filterCountry) params.set("countrycode", filterCountry);
+        if (filterHq) params.set("bitrateMin", String(HQ_MIN_BITRATE));
+
+        listStatusText.textContent = "Recherche en cours…";
+
+        try {
+          const res = await fetch(`${API_BASE}/stations/search?${params.toString()}`, {
+            signal: fetchController.signal,
+            headers: { Accept: "application/json" },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const cleaned = (Array.isArray(data) ? data : [])
+            .map(normalizeStation)
+            .filter((s) => /^https?:\/\//i.test(s.url_resolved));
+
+          // Déduplication simple par nom normalisé en gardant le meilleur bitrate
+          const bestByName = new Map();
+          cleaned.forEach((s) => {
+            const k = s.name.toLowerCase();
+            const existing = bestByName.get(k);
+            if (!existing || s.bitrate > existing.bitrate) {
+              bestByName.set(k, s);
+            }
+          });
+          const unique = Array.from(bestByName.values());
+
+          exploreStations = unique.length > 0 ? unique : filterFallbackStations();
+          if (menuTab === "explore") {
+            activePlaylist = exploreStations;
+            listStatusText.textContent =
+              unique.length > 0
+                ? `${unique.length} station${unique.length > 1 ? "s" : ""} trouvée${unique.length > 1 ? "s" : ""}`
+                : "Aucun résultat en ligne — sélection locale";
+            renderStationList();
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          exploreStations = filterFallbackStations();
+          if (menuTab === "explore") {
+            activePlaylist = exploreStations;
+            listStatusText.textContent = "Mode hors ligne — stations intégrées";
+            renderStationList();
+          }
+        }
+      }
+
+      function getMenuList() {
+        if (menuTab === "favorites") {
+          return favoritesViewList || favorites;
+        }
+        return exploreStations;
+      }
+
+      function syncFavoriteIconsInList() {
+        const list = getMenuList();
+        Array.from(stationListEl.querySelectorAll(".station-item")).forEach((el) => {
+          const idx = Number(el.dataset.index);
+          const st = list[idx];
+          const favEl = el.querySelector(".station-item-fav");
+          if (st && favEl) {
+            const fav = isFavorite(st);
+            favEl.classList.toggle("is-fav", fav);
+            favEl.textContent = fav ? "♥" : "♡";
+            el.classList.toggle("is-removed-fav", menuTab === "favorites" && !fav);
+          }
+        });
+      }
+
+      function syncPlayingHighlightInList() {
+        const curKey = stationKey(currentStation);
+        const list = getMenuList();
+        Array.from(stationListEl.querySelectorAll(".station-item")).forEach((el) => {
+          const idx = Number(el.dataset.index);
+          const st = list[idx];
+          const playing = Boolean(st && (stationKey(st) === curKey || (currentStation && st.url_resolved === currentStation.url_resolved)));
+          el.classList.toggle("is-playing", playing);
+        });
+      }
+
+      function renderStationList() {
+        const prevFocusEl = focusables[focusedIndex] || null;
+        const prevKey = prevFocusEl && prevFocusEl.dataset ? prevFocusEl.dataset.stationKey : null;
+        const list = getMenuList();
+        stationListEl.innerHTML = "";
+
+        if (menuTab === "favorites") {
+          listStatusText.textContent = `${favorites.length} favori${favorites.length > 1 ? "s" : ""}`;
+        }
+
+        if (list.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent =
+            menuTab === "favorites"
+              ? "Aucun favori pour le moment. Appuyez sur ↑ sur la mappemonde ou faites un appui long sur OK sur une station."
+              : "Aucune station ne correspond à ces filtres.";
+          stationListEl.appendChild(empty);
+          refreshFocusables();
+          return;
+        }
+
+        const curKey = stationKey(currentStation);
+        list.forEach((st, idx) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "station-item tv-focusable";
+          item.dataset.index = String(idx);
+          item.dataset.stationKey = stationKey(st);
+          item.setAttribute("role", "option");
+
+          const playing = stationKey(st) === curKey || (currentStation && st.url_resolved === currentStation.url_resolved);
+          if (playing) item.classList.add("is-playing");
+
+          const main = document.createElement("div");
+          main.className = "station-item-main";
+
+          const name = document.createElement("div");
+          name.className = "station-item-name";
+          name.textContent = formatStationDisplayName(st.name);
+
+          const meta = document.createElement("div");
+          meta.className = "station-item-meta";
+          const countryText = st.country || st.countrycode || "International";
+          const bitrateText = formatBitrate(st.bitrate);
+          meta.appendChild(document.createTextNode([countryText, bitrateText].filter(Boolean).join(" • ")));
+          if (st.bitrate >= HQ_MIN_BITRATE) {
+            const hq = document.createElement("span");
+            hq.className = "mini-hq";
+            hq.textContent = "HQ";
+            meta.appendChild(hq);
+          }
+
+          main.append(name, meta);
+
+          const fav = document.createElement("span");
+          fav.className = "station-item-fav";
+          const isFav = isFavorite(st);
+          if (isFav) fav.classList.add("is-fav");
+          fav.textContent = isFav ? "♥" : "♡";
+          if (menuTab === "favorites" && !isFav) {
+            item.classList.add("is-removed-fav");
+          }
+
+          item.append(main, fav);
+
+          // Souris / tactile : clic court pour lire, clic sur le cœur pour favori
+          item.addEventListener("click", (e) => {
+            if (okLongPressHandled) {
+              okLongPressHandled = false;
+              return;
+            }
+            if (e.target === fav) {
+              e.stopPropagation();
+              toggleFavorite(st);
+              return;
+            }
+            activePlaylist = list;
+            playStationObject(st, { autoplay: true, userInitiated: true });
+          });
+
+          stationListEl.appendChild(item);
+        });
+
+        let restoreTarget = null;
+        if (prevKey) {
+          restoreTarget = stationListEl.querySelector(`[data-station-key="${CSS.escape(prevKey)}"]`);
+        }
+        refreshFocusables(restoreTarget || undefined);
+      }
+
+      function setMenuTab(tab) {
+        menuTab = tab;
+        const isExplore = tab === "explore";
+        tabExploreBtn.classList.toggle("is-active", isExplore);
+        tabExploreBtn.setAttribute("aria-selected", String(isExplore));
+        tabFavoritesBtn.classList.toggle("is-active", !isExplore);
+        tabFavoritesBtn.setAttribute("aria-selected", String(!isExplore));
+        exploreControls.hidden = !isExplore;
+        if (!isExplore) {
+          countryGridOpen = false;
+          updateCountryUi();
+          favoritesViewList = favorites.slice();
+        } else {
+          favoritesViewList = null;
+        }
+        activePlaylist = isExplore ? exploreStations : favorites;
+        renderStationList();
+        if (isExplore && exploreStations.length <= FALLBACK_STATIONS.length) {
+          fetchExploreStations();
+        }
+        refreshFocusables(isExplore ? tabExploreBtn : tabFavoritesBtn);
+      }
+
+      function openMenu() {
+        menuOpen = true;
+        if (menuTab === "favorites") {
+          favoritesViewList = favorites.slice();
+        }
+        menuOverlay.classList.add("is-open");
+        menuOverlay.setAttribute("aria-hidden", "false");
+        controlsHintEl.classList.remove("is-visible");
+        if (controlsHintTimer) clearTimeout(controlsHintTimer);
+        updateFavCount();
+        renderStationList();
+        if (menuTab === "explore" && exploreStations.length <= FALLBACK_STATIONS.length) {
+          fetchExploreStations();
+        }
+        refreshFocusables(menuTab === "explore" ? tabExploreBtn : tabFavoritesBtn);
+      }
+
+      function closeMenu() {
+        menuOpen = false;
+        favoritesViewList = null;
+        countryGridOpen = false;
+        updateCountryUi();
+        if (document.activeElement === searchInput) {
+          searchInput.blur();
+        }
+        menuOverlay.classList.remove("is-open");
+        menuOverlay.setAttribute("aria-hidden", "true");
+        clearOkLongPress();
+        wakeControlsHint();
+      }
+
+      function refreshFocusables(preferredEl) {
+        const list = [];
+        list.push(tabExploreBtn, tabFavoritesBtn);
+        if (menuTab === "explore") {
+          list.push(searchInput, countryToggleBtn, chipHqBtn, ...genreChipBtns);
+          if (countryGridOpen) {
+            list.push(...Array.from(countryGridPanel.querySelectorAll(".country-btn")));
+          }
+        }
+        list.push(...Array.from(stationListEl.querySelectorAll(".station-item")));
+        focusables = list;
+
+        if (preferredEl) {
+          const pIdx = focusables.indexOf(preferredEl);
+          if (pIdx >= 0) focusedIndex = pIdx;
+        }
+        if (focusedIndex >= focusables.length) focusedIndex = Math.max(0, focusables.length - 1);
+        applyVisualFocus();
+      }
+
+      function applyVisualFocus() {
+        document.querySelectorAll(".tv-focusable.is-focused").forEach((el) => {
+          el.classList.remove("is-focused");
+        });
+        const el = focusables[focusedIndex];
+        if (!el) return;
+        el.classList.add("is-focused");
+        if (el !== searchInput && document.activeElement === searchInput) {
+          searchInput.blur();
+        }
+        if (el.scrollIntoView) {
+          el.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }
+
+      function moveFocus(delta) {
+        if (focusables.length === 0) return;
+        focusedIndex = ((focusedIndex + delta) % focusables.length + focusables.length) % focusables.length;
+        applyVisualFocus();
+      }
+
+      function moveFocusVertical(dir) {
+        const cur = focusables[focusedIndex];
+        if (!cur) return;
+        const curRect = cur.getBoundingClientRect();
+        const curCx = curRect.left + curRect.width / 2;
+        const curCy = curRect.top + curRect.height / 2;
+
+        let bestIdx = -1;
+        let bestScore = Infinity;
+
+        for (let i = 0; i < focusables.length; i++) {
+          if (i === focusedIndex) continue;
+          const el = focusables[i];
+          const r = el.getBoundingClientRect();
+          const dy = (r.top + r.height / 2) - curCy;
+          if (dir > 0 && dy <= 10) continue;
+          if (dir < 0 && dy >= -10) continue;
+          const dx = Math.abs((r.left + r.width / 2) - curCx);
+          const score = Math.abs(dy) * 2.2 + dx;
+          if (score < bestScore) {
+            bestScore = score;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx >= 0) {
+          focusedIndex = bestIdx;
+          applyVisualFocus();
+        } else {
+          moveFocus(dir);
+        }
+      }
+
+      function clearOkLongPress() {
+        if (okLongPressTimer) {
+          clearTimeout(okLongPressTimer);
+          okLongPressTimer = null;
+        }
+        if (okPressedTarget) {
+          okPressedTarget.classList.remove("is-long-pressing");
+          okPressedTarget = null;
+        }
+      }
+
+      function activateFocusedElement(el) {
+        if (!el) return;
+        if (el === searchInput) {
+          searchInput.focus();
+          return;
+        }
+        el.click();
+      }
+
+      function handleMenuKeyDown(e) {
+        const key = e.key;
+        const inSearch = document.activeElement === searchInput;
+
+        // Fermeture Back / Échap (sans bloquer Backspace dans la recherche)
+        if (
+          key === "Escape" ||
+          key === "BrowserBack" ||
+          key === "GoBack" ||
+          key === "XF86Back" ||
+          (key === "Backspace" && !inSearch)
+        ) {
+          e.preventDefault();
+          if (countryGridOpen) {
+            countryGridOpen = false;
+            updateCountryUi();
+            refreshFocusables(countryToggleBtn);
+          } else {
+            closeMenu();
+          }
+          return;
+        }
+
+        // Quand l'utilisateur saisit dans la recherche, laisser le clavier virtuel / saisie libre
+        if (inSearch) {
+          if (key === "ArrowDown") {
+            e.preventDefault();
+            searchInput.blur();
+            moveFocusVertical(1);
+          } else if (key === "ArrowUp") {
+            e.preventDefault();
+            searchInput.blur();
+            moveFocusVertical(-1);
+          } else if (key === "Enter") {
+            e.preventDefault();
+            searchInput.blur();
+            fetchExploreStations();
+          }
+          return;
+        }
+
+        if (key === "ArrowDown") {
+          e.preventDefault();
+          moveFocusVertical(1);
+        } else if (key === "ArrowUp") {
+          e.preventDefault();
+          moveFocusVertical(-1);
+        } else if (key === "ArrowRight") {
+          e.preventDefault();
+          const cur = focusables[focusedIndex];
+          if (cur === tabExploreBtn) {
+            setMenuTab("favorites");
+            return;
+          }
+          moveFocus(1);
+        } else if (key === "ArrowLeft") {
+          e.preventDefault();
+          const cur = focusables[focusedIndex];
+          if (cur === tabFavoritesBtn) {
+            setMenuTab("explore");
+            return;
+          }
+          moveFocus(-1);
+        } else if (key === "Enter") {
+          e.preventDefault();
+          const cur = focusables[focusedIndex];
+          if (!cur) return;
+
+          if (cur.classList.contains("station-item")) {
+            if (okKeyIsDown) return;
+            okKeyIsDown = true;
+            okLongPressHandled = false;
+            okPressedTarget = cur;
+            cur.classList.add("is-long-pressing");
+            okLongPressTimer = setTimeout(() => {
+              okLongPressHandled = true;
+              const idx = Number(cur.dataset.index);
+              const list = getMenuList();
+              if (list[idx]) {
+                toggleFavorite(list[idx]);
+              }
+              cur.classList.remove("is-long-pressing");
+            }, LONG_PRESS_MS);
+          } else {
+            activateFocusedElement(cur);
+          }
+        }
+      }
+
+      function handleMenuKeyUp(e) {
+        if (e.key !== "Enter") return;
+        okKeyIsDown = false;
+        const cur = okPressedTarget;
+        clearOkLongPress();
+        if (menuOpen && cur && !okLongPressHandled) {
+          cur.click();
+        }
+        okLongPressHandled = false;
+      }
+
+      // Listeners des contrôles du menu
+      tabExploreBtn.addEventListener("click", () => setMenuTab("explore"));
+      tabFavoritesBtn.addEventListener("click", () => setMenuTab("favorites"));
+
+      countryToggleBtn.addEventListener("click", () => {
+        countryGridOpen = !countryGridOpen;
+        updateCountryUi();
+        if (countryGridOpen) {
+          const activeBtn = countryGridPanel.querySelector(".country-btn.is-active");
+          refreshFocusables(activeBtn || countryGridPanel.querySelector(".country-btn"));
+        } else {
+          refreshFocusables(countryToggleBtn);
+        }
+      });
+
+      function toggleHqFilter(options = {}) {
+        filterHq = !filterHq;
+        chipHqBtn.classList.toggle("is-active", filterHq);
+        chipHqBtn.setAttribute("aria-pressed", String(filterHq));
+        if (options.showToast) {
+          showToast("HQ", filterHq ? "activé" : "désactivé", {
+            isHqBadge: true,
+            hqOff: !filterHq,
+          });
+        }
+        fetchExploreStations();
+      }
+
+      chipHqBtn.addEventListener("click", () => {
+        toggleHqFilter({ showToast: false });
+      });
+
+      genreChipBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const genre = btn.dataset.genre || "";
+          filterGenre = filterGenre === genre ? "" : genre;
+          genreChipBtns.forEach((b) => {
+            const active = b.dataset.genre === filterGenre;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          fetchExploreStations();
+        });
+      });
+
+      searchInput.addEventListener("input", () => {
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+          fetchExploreStations();
+        }, 380);
+      });
+
+      // ============================================================
+      // 8. Données géographiques & moteur Canvas 2D « Terre PS3 »
+      // ============================================================
+      function buildGraticule(stepDeg) {
+        const lines = [];
+        for (let lat = -80; lat <= 80; lat += stepDeg) {
+          if (lat === 0) continue;
+          const ring = [];
+          for (let lon = -180; lon <= 180; lon += 4) ring.push([lon, lat]);
+          lines.push(ring);
+        }
+        for (let lon = -180; lon < 180; lon += stepDeg) {
+          const line = [];
+          for (let lat = -85; lat <= 85; lat += 4) line.push([lon, lat]);
+          lines.push(line);
+        }
+        const eq = [];
+        for (let lon = -180; lon <= 180; lon += 4) eq.push([lon, 0]);
+        lines.push(eq);
+        return { type: "MultiLineString", coordinates: lines };
+      }
+
+      function generateStars(count) {
+        const list = [];
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        for (let i = 0; i < count; i++) {
+          list.push({
+            x: rand(),
+            y: rand(),
+            r: rand() * 1.15 + 0.35,
+            a: rand() * 0.34 + 0.08,
+            amber: rand() > 0.72,
+            phase: rand() * Math.PI * 2,
+          });
+        }
+        return list;
+      }
+
+      function resizeCanvas() {
+        viewportW = window.innerWidth;
+        viewportH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(viewportW * dpr);
+        canvas.height = Math.round(viewportH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function loadGlobeData() {
+        if (globeDataState !== "idle") return;
+        if (!window.d3 || !window.topojson) {
+          globeDataState = "error";
+          return;
+        }
+        globeDataState = "loading";
+        globeGraticuleCoarse = buildGraticule(30);
+        globeGraticuleFine = buildGraticule(10);
+        globeProjection = d3.geoOrthographic().clipAngle(90).precision(0.6);
+        globePath = d3.geoPath(globeProjection, ctx);
+
+        fetch("./vendor/countries-110m.json")
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+          })
+          .then((topo) => {
+            globeCountries = topojson.feature(topo, topo.objects.countries);
+            globeBorders = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+            globeCountryById = new Map();
+            globeCountries.features.forEach((f) => {
+              if (f.id != null) globeCountryById.set(String(f.id), f);
+            });
+            globeDataState = "ready";
+            resolveStationGeo(currentStation);
+            updateHud();
+          })
+          .catch(() => {
+            globeDataState = "error";
+          });
+      }
+
+      function drawFrame(nowTs) {
+        renderLoopId = requestAnimationFrame(drawFrame);
+
+        if (!lastFrameTs) lastFrameTs = nowTs;
+        if (nowTs - lastDrawTs < FRAME_INTERVAL_MS) return;
+
+        const dt = Math.min(0.1, (nowTs - lastFrameTs) / 1000);
+        lastFrameTs = nowTs;
+        lastDrawTs = nowTs;
+
+        if (!isTransitioningPlan) {
+          planElapsedMs += dt * 1000;
+          if (planElapsedMs >= PLAN_DURATION_MS) {
+            const nextPlan = planIndex + 1;
+            if (nextPlan >= CAMERA_PLANS.length && topHudCycleActive) {
+              hideTopHud();
+            }
+            triggerPlanTransition(nextPlan, { toggleAlign: true });
+          }
+        }
+
+        const plan = CAMERA_PLANS[planIndex];
+        const progress = Math.min(1, planElapsedMs / PLAN_DURATION_MS);
+        const easedProgress = 0.5 - Math.cos(progress * Math.PI) * 0.5;
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, viewportW, viewportH);
+
+        const tSec = nowTs * 0.001;
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.72 + 0.28 * Math.sin(tSec * 0.55 + s.phase);
+          const alpha = (s.a * twinkle).toFixed(3);
+          ctx.fillStyle = s.amber
+            ? `rgba(251, 191, 36, ${alpha})`
+            : `rgba(244, 244, 245, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x * viewportW, s.y * viewportH, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const minDim = Math.min(viewportW, viewportH);
+        const zoomDrift = 1 + (easedProgress - 0.5) * 0.08;
+        const radius = minDim * plan.scaleFactor * zoomDrift;
+        const cx = viewportW * 0.5;
+        const cy = plan.id === "continent" ? viewportH * 0.47 : viewportH * 0.5;
+
+        const lonOffset = (easedProgress - 0.5) * plan.driftLon;
+        const latOffset = Math.sin(easedProgress * Math.PI) * plan.driftLat;
+        const rotLon = -(targetCoord[0] + lonOffset);
+        const rotLat = -(targetCoord[1] + latOffset);
+
+        const haloOuter = Math.min(Math.max(viewportW, viewportH) * 0.9, radius * 1.48);
+        const haloGrad = ctx.createRadialGradient(
+          cx, cy, Math.max(0, radius * 0.65),
+          cx, cy, haloOuter
+        );
+        haloGrad.addColorStop(0, "rgba(245, 158, 11, 0.14)");
+        haloGrad.addColorStop(0.35, "rgba(245, 158, 11, 0.055)");
+        haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloOuter, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sphereGrad = ctx.createRadialGradient(
+          cx - radius * 0.28, cy - radius * 0.28, radius * 0.08,
+          cx, cy, radius
+        );
+        sphereGrad.addColorStop(0, "rgba(28, 20, 10, 0.88)");
+        sphereGrad.addColorStop(0.62, "rgba(7, 6, 6, 0.96)");
+        sphereGrad.addColorStop(0.95, "rgba(10, 8, 5, 0.98)");
+        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.08)");
+        ctx.fillStyle = sphereGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (globeDataState === "ready" && globeProjection && globePath) {
+          globeProjection.scale(radius).translate([cx, cy]).rotate([rotLon, rotLat, 0]);
+
+          ctx.save();
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+
+          const graticule = plan.id === "continent" ? globeGraticuleCoarse : globeGraticuleFine;
+          if (graticule) {
+            ctx.beginPath();
+            globePath(graticule);
+            ctx.strokeStyle =
+              plan.id === "city" ? "rgba(245, 158, 11, 0.09)" : "rgba(245, 158, 11, 0.065)";
+            ctx.lineWidth = plan.id === "city" ? 0.7 : 0.55;
+            ctx.stroke();
+          }
+
+          if (globeCountries) {
+            ctx.beginPath();
+            globePath(globeCountries);
+            ctx.fillStyle = "rgba(245, 158, 11, 0.05)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.24)";
+            ctx.lineWidth = plan.id === "continent" ? 0.7 : 0.95;
+            ctx.stroke();
+          }
+
+          if (globeBorders) {
+            ctx.beginPath();
+            globePath(globeBorders);
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.30)";
+            ctx.lineWidth = plan.id === "continent" ? 0.65 : 0.9;
+            ctx.stroke();
+          }
+
+          if (targetIsoNum && globeCountryById.has(targetIsoNum)) {
+            const activeFeature = globeCountryById.get(targetIsoNum);
+            const isPlaying = playbackState === "playing";
+            const glowPulse = isPlaying ? 0.5 + 0.5 * Math.sin(tSec * 2.2) : 0.25;
+
+            ctx.beginPath();
+            globePath(activeFeature);
+            ctx.fillStyle = `rgba(245, 158, 11, ${(0.16 + glowPulse * 0.09).toFixed(3)})`;
+            ctx.fill();
+            ctx.strokeStyle = `rgba(251, 191, 36, ${(0.72 + glowPulse * 0.22).toFixed(3)})`;
+            ctx.lineWidth = plan.id === "continent" ? 1.35 : 1.9;
+            ctx.shadowColor = "rgba(245, 158, 11, 0.55)";
+            ctx.shadowBlur = plan.id === "continent" ? 12 : 18;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+          }
+
+          ctx.restore();
+        }
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.34)";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        if (globeProjection && window.d3) {
+          const pt = globeProjection(targetCoord);
+          if (pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
+            const px = pt[0];
+            const py = pt[1];
+            const isPlaying = playbackState === "playing";
+            pulsePhase = (pulsePhase + dt * (isPlaying ? 0.45 : 0.18)) % 1;
+
+            ctx.save();
+            const ringCount = plan.id === "city" ? 4 : 3;
+            const maxRingR =
+              plan.id === "continent"
+                ? Math.min(radius * 0.42, 95)
+                : plan.id === "country"
+                  ? 120
+                  : 155;
+
+            for (let i = 0; i < ringCount; i++) {
+              const p = (pulsePhase + i / ringCount) % 1;
+              const r = 6 + p * maxRingR;
+              const alpha = (1 - p) * (isPlaying ? 0.62 : 0.28);
+              ctx.beginPath();
+              ctx.arc(px, py, r, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = (1 - p) * 2.2 + 0.6;
+              ctx.stroke();
+            }
+
+            if (plan.id === "city") {
+              const arm = 34;
+              const gap = 14;
+              ctx.strokeStyle = "rgba(252, 211, 77, 0.48)";
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(px - arm, py); ctx.lineTo(px - gap, py);
+              ctx.moveTo(px + gap, py); ctx.lineTo(px + arm, py);
+              ctx.moveTo(px, py - arm); ctx.lineTo(px, py - gap);
+              ctx.moveTo(px, py + gap); ctx.lineTo(px, py + arm);
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(px, py, 22, 0, Math.PI * 2);
+              ctx.strokeStyle = "rgba(245, 158, 11, 0.30)";
+              ctx.setLineDash([4, 5]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            const beaconGlow = ctx.createRadialGradient(px, py, 0, px, py, 26);
+            beaconGlow.addColorStop(0, "rgba(253, 230, 138, 0.95)");
+            beaconGlow.addColorStop(0.28, "rgba(245, 158, 11, 0.58)");
+            beaconGlow.addColorStop(1, "rgba(245, 158, 11, 0)");
+            ctx.fillStyle = beaconGlow;
+            ctx.beginPath();
+            ctx.arc(px, py, 26, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(px, py, hasPreciseCoords ? 4.5 : 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = "#FEF3C7";
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      // ============================================================
+      // 9. Contrôles clavier / télécommande Google TV
+      // ============================================================
+      function clearMapLongPressTimers() {
+        if (mapOkTimer) {
+          clearTimeout(mapOkTimer);
+          mapOkTimer = null;
+        }
+        if (mapUpTimer) {
+          clearTimeout(mapUpTimer);
+          mapUpTimer = null;
+        }
+      }
+
+      function handleKeyDown(e) {
+        if (menuOpen) {
+          clearMapLongPressTimers();
+          handleMenuKeyDown(e);
+          return;
+        }
+
+        wakeControlsHint();
+
+        const key = e.key;
+        if (key === "Enter") {
+          e.preventDefault();
+          if (mapOkDown) return;
+          mapOkDown = true;
+          mapOkHandled = false;
+          mapOkTimer = setTimeout(() => {
+            mapOkTimer = null;
+            mapOkHandled = true;
+            toggleHqFilter({ showToast: true });
+          }, LONG_PRESS_MS);
+        } else if (key === "ArrowRight" || key === "MediaTrackNext") {
+          e.preventDefault();
+          stepStation(1);
+        } else if (key === "ArrowLeft" || key === "MediaTrackPrevious") {
+          e.preventDefault();
+          stepStation(-1);
+        } else if (key === "ArrowUp") {
+          e.preventDefault();
+          if (mapUpDown) return;
+          mapUpDown = true;
+          mapUpHandled = false;
+          mapUpTimer = setTimeout(() => {
+            mapUpTimer = null;
+            mapUpHandled = true;
+            toggleFavorite(currentStation);
+          }, LONG_PRESS_MS);
+        } else if (key === "ArrowDown" || key === " " || key === "MediaPlayPause") {
+          e.preventDefault();
+          togglePlayback();
+        } else if (key === "MediaPlay") {
+          e.preventDefault();
+          playCurrentStation({ userInitiated: true });
+        } else if (key === "MediaPause" || key === "MediaStop") {
+          e.preventDefault();
+          pausePlayback();
+        }
+      }
+
+      function handleKeyUp(e) {
+        if (menuOpen) {
+          handleMenuKeyUp(e);
+          return;
+        }
+        if (e.key === "Enter") {
+          mapOkDown = false;
+          if (mapOkTimer) {
+            clearTimeout(mapOkTimer);
+            mapOkTimer = null;
+          }
+          if (!mapOkHandled) {
+            openMenu();
+          }
+          mapOkHandled = false;
+        } else if (e.key === "ArrowUp") {
+          mapUpDown = false;
+          if (mapUpTimer) {
+            clearTimeout(mapUpTimer);
+            mapUpTimer = null;
+          }
+          if (!mapUpHandled) {
+            toggleNavSource();
+          }
+          mapUpHandled = false;
+        }
+      }
+
+      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("keyup", handleKeyUp);
+      window.addEventListener("resize", resizeCanvas);
+
+      // ============================================================
+      // 10. Initialisation
+      // ============================================================
+      function init() {
+        CastReceiverAdapter.init();
+        favorites = loadFavorites();
+        updateFavCount();
+        buildCountryGrid();
+        updateCountryUi();
+
+        activePlaylist = favorites.length > 0 ? favorites.slice() : exploreStations.slice();
+        currentStation = pickInitialStation();
+        saveLastStation(currentStation);
+        resolveStationGeo(currentStation);
+
+        stars = generateStars(110);
+        resizeCanvas();
+        loadGlobeData();
+        updateHud();
+        startTopHudCycle();
+        wakeControlsHint();
+
+        playCurrentStation({ userInitiated: false });
+        renderLoopId = requestAnimationFrame(drawFrame);
+      }
+
+      window.addEventListener("beforeunload", () => {
+        if (renderLoopId) cancelAnimationFrame(renderLoopId);
+        if (planFadeTimeout) clearTimeout(planFadeTimeout);
+        if (controlsHintTimer) clearTimeout(controlsHintTimer);
+        if (toastTimer) clearTimeout(toastTimer);
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        clearMapLongPressTimers();
+        clearOkLongPress();
+        clearStreamTimers();
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>
