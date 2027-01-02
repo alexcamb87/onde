@@ -1242,13 +1242,6 @@
       let lastFrameTs = 0;
       let lastDrawTs = 0;
       let renderLoopId = 0;
-      const globeCacheCanvas = document.createElement("canvas");
-      const globeCacheCtx = globeCacheCanvas.getContext("2d");
-      let globeCacheDirty = true;
-      let lastCacheKey = "";
-      let lastCachedRotLon = NaN;
-      let lastCachedRotLat = NaN;
-      let lastCachedRadius = NaN;
 
       // ============================================================
       // 3. Structure prête pour futur receiver Google Cast (non actif)
@@ -2387,21 +2380,15 @@
       function resizeCanvas() {
         viewportW = window.innerWidth;
         viewportH = window.innerHeight;
-        // Plafonne DPR à 1 pour éviter tout suréchantillonnage sur Android TV / Google TV Streamer
-        dpr = 1;
-        canvas.width = viewportW;
-        canvas.height = viewportH;
-        globeCacheCanvas.width = viewportW;
-        globeCacheCanvas.height = viewportH;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        globeCacheCtx.setTransform(1, 0, 0, 1, 0, 0);
-        globeCacheDirty = true;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(viewportW * dpr);
+        canvas.height = Math.round(viewportH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (fpsHudVisible) updateFpsBadge();
       }
 
       function updateFpsBadge() {
-        const rawDpr = window.devicePixelRatio || 1;
-        fpsBadgeEl.textContent = `${lastFpsValue} fps • ${viewportW}×${viewportH} • DPR ${Number(rawDpr.toFixed(2))}`;
+        fpsBadgeEl.textContent = `${lastFpsValue} fps • ${viewportW}×${viewportH} • DPR ${Number(dpr.toFixed(2))}`;
       }
 
       function toggleFpsHud() {
@@ -2424,7 +2411,7 @@
         globeGraticuleCoarse = buildGraticule(30);
         globeGraticuleFine = buildGraticule(10);
         globeProjection = d3.geoOrthographic().clipAngle(90).precision(1.2);
-        globePath = d3.geoPath(globeProjection, globeCacheCtx);
+        globePath = d3.geoPath(globeProjection, ctx);
 
         fetch("./vendor/countries-110m.json")
           .then((res) => {
@@ -2439,7 +2426,6 @@
               if (f.id != null) globeCountryById.set(String(f.id), f);
             });
             globeDataState = "ready";
-            globeCacheDirty = true;
             resolveStationGeo(currentStation);
             updateHud();
           })
@@ -2448,108 +2434,11 @@
           });
       }
 
-      function renderGlobeCache(plan, cx, cy, radius, rotLon, rotLat) {
-        const g = globeCacheCtx;
-        g.fillStyle = "#000000";
-        g.fillRect(0, 0, viewportW, viewportH);
-
-        // Étoiles statiques légères (pré-calculées sans allocation par frame)
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          g.fillStyle = s.fill;
-          g.fillRect(s.x * viewportW, s.y * viewportH, s.r, s.r);
-        }
-
-        const haloOuter = Math.min(Math.max(viewportW, viewportH) * 0.9, radius * 1.44);
-        const haloGrad = g.createRadialGradient(
-          cx, cy, Math.max(0, radius * 0.68),
-          cx, cy, haloOuter
-        );
-        haloGrad.addColorStop(0, "rgba(245, 158, 11, 0.12)");
-        haloGrad.addColorStop(0.38, "rgba(245, 158, 11, 0.045)");
-        haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-        g.fillStyle = haloGrad;
-        g.beginPath();
-        g.arc(cx, cy, haloOuter, 0, Math.PI * 2);
-        g.fill();
-
-        const sphereGrad = g.createRadialGradient(
-          cx - radius * 0.28, cy - radius * 0.28, radius * 0.08,
-          cx, cy, radius
-        );
-        sphereGrad.addColorStop(0, "rgba(26, 19, 10, 0.88)");
-        sphereGrad.addColorStop(0.65, "rgba(7, 6, 6, 0.96)");
-        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.06)");
-        g.fillStyle = sphereGrad;
-        g.beginPath();
-        g.arc(cx, cy, radius, 0, Math.PI * 2);
-        g.fill();
-
-        if (globeDataState === "ready" && globeProjection && globePath) {
-          globeProjection.scale(radius).translate([cx, cy]).rotate([rotLon, rotLat, 0]);
-
-          g.save();
-          g.lineJoin = "round";
-          g.lineCap = "round";
-
-          const graticule = plan.id === "continent" ? globeGraticuleCoarse : globeGraticuleFine;
-          if (graticule) {
-            g.beginPath();
-            globePath(graticule);
-            g.strokeStyle =
-              plan.id === "city" ? "rgba(245, 158, 11, 0.08)" : "rgba(245, 158, 11, 0.055)";
-            g.lineWidth = plan.id === "city" ? 0.65 : 0.5;
-            g.stroke();
-          }
-
-          if (globeCountries) {
-            g.beginPath();
-            globePath(globeCountries);
-            g.fillStyle = "rgba(245, 158, 11, 0.045)";
-            g.fill();
-            g.strokeStyle = "rgba(245, 158, 11, 0.22)";
-            g.lineWidth = plan.id === "continent" ? 0.65 : 0.9;
-            g.stroke();
-          }
-
-          if (globeBorders) {
-            g.beginPath();
-            globePath(globeBorders);
-            g.strokeStyle = "rgba(245, 158, 11, 0.28)";
-            g.lineWidth = plan.id === "continent" ? 0.6 : 0.85;
-            g.stroke();
-          }
-
-          // Pays actif : double tracé superposé sans shadowBlur coûteux
-          if (targetIsoNum && globeCountryById.has(targetIsoNum)) {
-            const activeFeature = globeCountryById.get(targetIsoNum);
-            g.beginPath();
-            globePath(activeFeature);
-            g.fillStyle = "rgba(245, 158, 11, 0.19)";
-            g.fill();
-            g.strokeStyle = "rgba(245, 158, 11, 0.28)";
-            g.lineWidth = plan.id === "continent" ? 3.5 : 4.6;
-            g.stroke();
-            g.strokeStyle = "rgba(251, 191, 36, 0.86)";
-            g.lineWidth = plan.id === "continent" ? 1.2 : 1.6;
-            g.stroke();
-          }
-
-          g.restore();
-        }
-
-        // Contour fin atmosphérique sans shadowBlur
-        g.beginPath();
-        g.arc(cx, cy, radius, 0, Math.PI * 2);
-        g.strokeStyle = "rgba(245, 158, 11, 0.30)";
-        g.lineWidth = 1.1;
-        g.stroke();
-      }
-
       function drawFrame(nowTs) {
         renderLoopId = requestAnimationFrame(drawFrame);
 
         if (!lastFrameTs) lastFrameTs = nowTs;
+        // Plafonne proprement à ~30 fps max pour laisser du temps libre au thread principal
         if (nowTs - lastDrawTs < FRAME_INTERVAL_MS) return;
 
         const dt = Math.min(0.1, (nowTs - lastFrameTs) / 1000);
@@ -2594,22 +2483,100 @@
         const rotLon = -(targetCoord[0] + lonOffset);
         const rotLat = -(targetCoord[1] + latOffset);
 
-        const cacheKey = `${plan.id}|${targetIsoNum || ""}|${viewportW}x${viewportH}|${globeDataState}`;
-        const cameraMoved =
-          Math.abs(rotLon - lastCachedRotLon) > 0.09 ||
-          Math.abs(rotLat - lastCachedRotLat) > 0.09 ||
-          Math.abs(radius - lastCachedRadius) > 0.6;
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, viewportW, viewportH);
 
-        if (globeCacheDirty || cacheKey !== lastCacheKey || cameraMoved) {
-          renderGlobeCache(plan, cx, cy, radius, rotLon, rotLat);
-          globeCacheDirty = false;
-          lastCacheKey = cacheKey;
-          lastCachedRotLon = rotLon;
-          lastCachedRotLat = rotLat;
-          lastCachedRadius = radius;
+        // Étoiles statiques légères (pré-calculées sans allocation par frame)
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          ctx.fillStyle = s.fill;
+          ctx.fillRect(s.x * viewportW, s.y * viewportH, s.r, s.r);
         }
 
-        ctx.drawImage(globeCacheCanvas, 0, 0);
+        const haloOuter = Math.min(Math.max(viewportW, viewportH) * 0.9, radius * 1.44);
+        const haloGrad = ctx.createRadialGradient(
+          cx, cy, Math.max(0, radius * 0.68),
+          cx, cy, haloOuter
+        );
+        haloGrad.addColorStop(0, "rgba(245, 158, 11, 0.12)");
+        haloGrad.addColorStop(0.38, "rgba(245, 158, 11, 0.045)");
+        haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloOuter, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sphereGrad = ctx.createRadialGradient(
+          cx - radius * 0.28, cy - radius * 0.28, radius * 0.08,
+          cx, cy, radius
+        );
+        sphereGrad.addColorStop(0, "rgba(26, 19, 10, 0.88)");
+        sphereGrad.addColorStop(0.65, "rgba(7, 6, 6, 0.96)");
+        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.06)");
+        ctx.fillStyle = sphereGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (globeDataState === "ready" && globeProjection && globePath) {
+          globeProjection.scale(radius).translate([cx, cy]).rotate([rotLon, rotLat, 0]);
+
+          ctx.save();
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+
+          const graticule = plan.id === "continent" ? globeGraticuleCoarse : globeGraticuleFine;
+          if (graticule) {
+            ctx.beginPath();
+            globePath(graticule);
+            ctx.strokeStyle =
+              plan.id === "city" ? "rgba(245, 158, 11, 0.08)" : "rgba(245, 158, 11, 0.055)";
+            ctx.lineWidth = plan.id === "city" ? 0.65 : 0.5;
+            ctx.stroke();
+          }
+
+          if (globeCountries) {
+            ctx.beginPath();
+            globePath(globeCountries);
+            ctx.fillStyle = "rgba(245, 158, 11, 0.045)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.22)";
+            ctx.lineWidth = plan.id === "continent" ? 0.65 : 0.9;
+            ctx.stroke();
+          }
+
+          if (globeBorders) {
+            ctx.beginPath();
+            globePath(globeBorders);
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.28)";
+            ctx.lineWidth = plan.id === "continent" ? 0.6 : 0.85;
+            ctx.stroke();
+          }
+
+          // Pays actif : double tracé superposé sans shadowBlur coûteux
+          if (targetIsoNum && globeCountryById.has(targetIsoNum)) {
+            const activeFeature = globeCountryById.get(targetIsoNum);
+            ctx.beginPath();
+            globePath(activeFeature);
+            ctx.fillStyle = "rgba(245, 158, 11, 0.19)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.28)";
+            ctx.lineWidth = plan.id === "continent" ? 3.5 : 4.6;
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.86)";
+            ctx.lineWidth = plan.id === "continent" ? 1.2 : 1.6;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        // Contour fin atmosphérique sans shadowBlur
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.30)";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
 
         if (globeProjection && window.d3) {
           const pt = globeProjection(targetCoord);
