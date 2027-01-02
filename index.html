@@ -1200,29 +1200,19 @@
       flex: 1;
     }
 
+    .viz-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
     .viz-name {
       font-size: 1.4rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.25;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .viz-details {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 3px;
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      min-width: 0;
-    }
-
-    .viz-details-text {
       overflow: hidden;
       text-overflow: ellipsis;
       min-width: 0;
@@ -1975,8 +1965,10 @@
 
       <div class="viz-info-row">
         <div class="viz-meta">
-          <div class="viz-name" id="vizTitle">Aucune station</div>
-          <div class="viz-details" id="vizDetails"><span id="vizDetailsText" class="viz-details-text"></span><span id="vizHqBadge" class="viz-hq-badge" hidden aria-label="Haute qualité (192 kbps et +)">HQ</span></div>
+          <div class="viz-title-row">
+            <div class="viz-name" id="vizTitle">Aucune station</div>
+            <span id="vizHqBadge" class="viz-hq-badge" hidden aria-label="Haute qualité (192 kbps et +)">HQ</span>
+          </div>
           <div class="viz-status-row">
             <span class="viz-status-dot" aria-hidden="true"></span>
             <span id="vizStatusText">En attente</span>
@@ -2019,7 +2011,7 @@
           </svg>
         </button>
         <button type="button" class="icon-btn viz-hq-btn" id="vizHqBtn" aria-pressed="false" aria-label="Filtre haute qualité (192 kbps et +)" title="HQ uniquement (192 kbps et +)">HQ</button>
-        <button type="button" class="icon-btn cast-btn" id="vizCastBtn" hidden aria-label="Diffuser sur un appareil Cast" title="Diffuser sur un appareil Cast">
+        <button type="button" class="icon-btn cast-btn" id="vizCastBtn" disabled aria-label="Aucun appareil Cast disponible" title="Aucun appareil Cast disponible">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 16.1A5 5 0 0 1 5.9 20" />
             <path d="M2 12.05A9 9 0 0 1 9.95 20" />
@@ -2118,8 +2110,6 @@
       // Visualizer DOM
       const vizOverlay = document.getElementById("vizOverlay");
       const vizTitle = document.getElementById("vizTitle");
-      const vizDetails = document.getElementById("vizDetails");
-      const vizDetailsText = document.getElementById("vizDetailsText");
       const vizHqBadge = document.getElementById("vizHqBadge");
       const vizStatusText = document.getElementById("vizStatusText");
       const closeVizBtn = document.getElementById("closeVizBtn");
@@ -3067,7 +3057,6 @@
 
       function updateVizDetails(station) {
         if (!station) {
-          vizDetailsText.textContent = "";
           if (vizHqBadge) {
             vizHqBadge.hidden = true;
             vizHqBadge.classList.remove("muted");
@@ -3076,8 +3065,6 @@
           globeTargetIsoNum = null;
           return;
         }
-        const parts = [station.country || station.countrycode || "International", formatBitrate(station.bitrate)];
-        vizDetailsText.textContent = parts.filter(Boolean).join(" • ");
         if (vizHqBadge) {
           const isHq = Number(station?.bitrate) >= HQ_MIN_BITRATE;
           vizHqBadge.hidden = false;
@@ -4559,25 +4546,45 @@
         const cy = h * 0.5;
         const radius = Math.max(60, Math.min(w, h) * 0.41);
 
-        // Subtle tight outer atmospheric amber halo
-        const halo = vizCtx.createRadialGradient(cx, cy, radius * 0.99, cx, cy, radius * 1.07);
-        halo.addColorStop(0, `rgba(245, 158, 11, ${0.06 + globeBassLevel * 0.06})`);
-        halo.addColorStop(0.5, `rgba(217, 119, 6, ${0.018 + globeBassLevel * 0.025})`);
-        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
-        vizCtx.fillStyle = halo;
-        vizCtx.beginPath();
-        vizCtx.arc(cx, cy, radius * 1.07, 0, Math.PI * 2);
-        vizCtx.fill();
+        const isLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
 
-        // OLED black sphere base
+        // Subtle tight outer atmospheric halo
+        if (isLight) {
+          const halo = vizCtx.createRadialGradient(cx, cy, radius * 0.96, cx, cy, radius * 1.14);
+          halo.addColorStop(0, `rgba(217, 119, 6, ${0.14 + globeBassLevel * 0.08})`);
+          halo.addColorStop(0.45, `rgba(180, 140, 80, ${0.07 + globeBassLevel * 0.04})`);
+          halo.addColorStop(1, "rgba(250, 250, 250, 0)");
+          vizCtx.fillStyle = halo;
+          vizCtx.beginPath();
+          vizCtx.arc(cx, cy, radius * 1.14, 0, Math.PI * 2);
+          vizCtx.fill();
+        } else {
+          const halo = vizCtx.createRadialGradient(cx, cy, radius * 0.99, cx, cy, radius * 1.07);
+          halo.addColorStop(0, `rgba(245, 158, 11, ${0.06 + globeBassLevel * 0.06})`);
+          halo.addColorStop(0.5, `rgba(217, 119, 6, ${0.018 + globeBassLevel * 0.025})`);
+          halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+          vizCtx.fillStyle = halo;
+          vizCtx.beginPath();
+          vizCtx.arc(cx, cy, radius * 1.07, 0, Math.PI * 2);
+          vizCtx.fill();
+        }
+
+        // Sphere base (soft light ocean in light mode, OLED black in dark mode)
         const sphereGrad = vizCtx.createRadialGradient(
           cx - radius * 0.22, cy - radius * 0.22, radius * 0.1,
           cx, cy, radius
         );
-        sphereGrad.addColorStop(0, "rgba(24, 20, 14, 0.72)");
-        sphereGrad.addColorStop(0.78, "rgba(8, 8, 10, 0.92)");
-        sphereGrad.addColorStop(0.97, "rgba(8, 8, 10, 0.96)");
-        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.04)");
+        if (isLight) {
+          sphereGrad.addColorStop(0, "#f2f0eb");
+          sphereGrad.addColorStop(0.68, "#e6e9ef");
+          sphereGrad.addColorStop(0.96, "#d9dde5");
+          sphereGrad.addColorStop(1, "#cfd4de");
+        } else {
+          sphereGrad.addColorStop(0, "rgba(24, 20, 14, 0.72)");
+          sphereGrad.addColorStop(0.78, "rgba(8, 8, 10, 0.92)");
+          sphereGrad.addColorStop(0.97, "rgba(8, 8, 10, 0.96)");
+          sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.04)");
+        }
         vizCtx.fillStyle = sphereGrad;
         vizCtx.beginPath();
         vizCtx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -4594,7 +4601,7 @@
           if (globeGraticule) {
             vizCtx.beginPath();
             globePath(globeGraticule);
-            vizCtx.strokeStyle = "rgba(245, 158, 11, 0.055)";
+            vizCtx.strokeStyle = isLight ? "rgba(180, 83, 9, 0.09)" : "rgba(245, 158, 11, 0.055)";
             vizCtx.lineWidth = 0.55;
             vizCtx.stroke();
           }
@@ -4603,18 +4610,18 @@
           if (globeCountries) {
             vizCtx.beginPath();
             globePath(globeCountries);
-            vizCtx.fillStyle = "rgba(245, 158, 11, 0.045)";
+            vizCtx.fillStyle = isLight ? "rgba(217, 119, 6, 0.14)" : "rgba(245, 158, 11, 0.045)";
             vizCtx.fill();
-            vizCtx.strokeStyle = "rgba(245, 158, 11, 0.18)";
-            vizCtx.lineWidth = 0.65;
+            vizCtx.strokeStyle = isLight ? "rgba(180, 83, 9, 0.34)" : "rgba(245, 158, 11, 0.18)";
+            vizCtx.lineWidth = isLight ? 0.7 : 0.65;
             vizCtx.stroke();
           }
 
-          // Interior country borders in fine very soft amber
+          // Interior country borders in fine soft amber
           if (globeBorders) {
             vizCtx.beginPath();
             globePath(globeBorders);
-            vizCtx.strokeStyle = "rgba(245, 158, 11, 0.24)";
+            vizCtx.strokeStyle = isLight ? "rgba(180, 83, 9, 0.32)" : "rgba(245, 158, 11, 0.24)";
             vizCtx.lineWidth = 0.65;
             vizCtx.stroke();
           }
@@ -4624,12 +4631,21 @@
             const activeFeature = globeCountryById.get(globeTargetIsoNum);
             vizCtx.beginPath();
             globePath(activeFeature);
-            vizCtx.fillStyle = `rgba(245, 158, 11, ${0.20 + globeBassLevel * 0.18})`;
-            vizCtx.fill();
-            vizCtx.strokeStyle = `rgba(251, 191, 36, ${0.68 + globeBassLevel * 0.25})`;
-            vizCtx.lineWidth = 1.25;
-            vizCtx.shadowColor = "rgba(245, 158, 11, 0.45)";
-            vizCtx.shadowBlur = 10 + globeBassLevel * 8;
+            if (isLight) {
+              vizCtx.fillStyle = `rgba(217, 119, 6, ${0.34 + globeBassLevel * 0.2})`;
+              vizCtx.fill();
+              vizCtx.strokeStyle = `rgba(180, 83, 9, ${0.78 + globeBassLevel * 0.2})`;
+              vizCtx.lineWidth = 1.3;
+              vizCtx.shadowColor = "rgba(217, 119, 6, 0.35)";
+              vizCtx.shadowBlur = 8 + globeBassLevel * 6;
+            } else {
+              vizCtx.fillStyle = `rgba(245, 158, 11, ${0.20 + globeBassLevel * 0.18})`;
+              vizCtx.fill();
+              vizCtx.strokeStyle = `rgba(251, 191, 36, ${0.68 + globeBassLevel * 0.25})`;
+              vizCtx.lineWidth = 1.25;
+              vizCtx.shadowColor = "rgba(245, 158, 11, 0.45)";
+              vizCtx.shadowBlur = 10 + globeBassLevel * 8;
+            }
             vizCtx.stroke();
             vizCtx.shadowBlur = 0;
           }
@@ -4640,7 +4656,9 @@
         // Crisp thin sphere rim outline
         vizCtx.beginPath();
         vizCtx.arc(cx, cy, radius, 0, Math.PI * 2);
-        vizCtx.strokeStyle = `rgba(245, 158, 11, ${0.26 + globeBassLevel * 0.14})`;
+        vizCtx.strokeStyle = isLight
+          ? `rgba(180, 83, 9, ${0.34 + globeBassLevel * 0.14})`
+          : `rgba(245, 158, 11, ${0.26 + globeBassLevel * 0.14})`;
         vizCtx.lineWidth = 1.15;
         vizCtx.stroke();
 
@@ -4670,7 +4688,9 @@
                 const alpha = (1 - p) * (isPlaying ? 0.58 + globeBassLevel * 0.3 : 0.24);
                 vizCtx.beginPath();
                 vizCtx.arc(px, py, ringR, 0, Math.PI * 2);
-                vizCtx.strokeStyle = `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
+                vizCtx.strokeStyle = isLight
+                  ? `rgba(217, 119, 6, ${Math.min(1, alpha * 1.15).toFixed(3)})`
+                  : `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
                 vizCtx.lineWidth = (1 - p) * 2.2 + 0.6;
                 vizCtx.stroke();
               }
@@ -4678,9 +4698,15 @@
               // Beacon glow halo
               const dotHaloR = 12 + globeBassLevel * 10;
               const dotHalo = vizCtx.createRadialGradient(px, py, 1, px, py, dotHaloR);
-              dotHalo.addColorStop(0, "rgba(253, 230, 138, 0.92)");
-              dotHalo.addColorStop(0.35, "rgba(245, 158, 11, 0.55)");
-              dotHalo.addColorStop(1, "rgba(245, 158, 11, 0)");
+              if (isLight) {
+                dotHalo.addColorStop(0, "rgba(217, 119, 6, 0.92)");
+                dotHalo.addColorStop(0.4, "rgba(245, 158, 11, 0.45)");
+                dotHalo.addColorStop(1, "rgba(245, 158, 11, 0)");
+              } else {
+                dotHalo.addColorStop(0, "rgba(253, 230, 138, 0.92)");
+                dotHalo.addColorStop(0.35, "rgba(245, 158, 11, 0.55)");
+                dotHalo.addColorStop(1, "rgba(245, 158, 11, 0)");
+              }
               vizCtx.fillStyle = dotHalo;
               vizCtx.beginPath();
               vizCtx.arc(px, py, dotHaloR, 0, Math.PI * 2);
@@ -4689,7 +4715,7 @@
               // Bright core dot
               vizCtx.beginPath();
               vizCtx.arc(px, py, 3.2 + globeBassLevel * 1.4, 0, Math.PI * 2);
-              vizCtx.fillStyle = "#FEF3C7";
+              vizCtx.fillStyle = isLight ? "#92400E" : "#FEF3C7";
               vizCtx.fill();
 
               vizCtx.restore();
@@ -4912,26 +4938,28 @@
       }
 
       function updateCastButtonUI(castState) {
-        const castButtons = [castBtn, vizCastBtn];
-        if (!window.cast || !window.cast.framework) {
-          castButtons.forEach((btn) => {
-            btn.hidden = true;
-            btn.classList.remove("connected");
-          });
-          return;
-        }
-        const CastState = window.cast.framework.CastState;
-        const available = castState !== CastState.NO_DEVICES_AVAILABLE;
-        const connected = castState === CastState.CONNECTED;
-        const label = connected
+        const hasFramework = Boolean(window.cast && window.cast.framework);
+        const CastState = hasFramework ? window.cast.framework.CastState : null;
+        const available = Boolean(hasFramework && castState !== CastState.NO_DEVICES_AVAILABLE);
+        const connected = Boolean(hasFramework && castState === CastState.CONNECTED);
+        const unavailableLabel = "Aucun appareil Cast disponible";
+        const activeLabel = connected
           ? `Connecté à ${castDeviceName || "Cast"} — gérer la diffusion`
           : "Diffuser sur un appareil Cast";
-        castButtons.forEach((btn) => {
-          btn.hidden = !available;
-          btn.classList.toggle("connected", connected);
-          btn.title = label;
-          btn.setAttribute("aria-label", label);
-        });
+
+        // En-tête d'accueil : masqué si aucun appareil Cast disponible
+        castBtn.hidden = !available;
+        castBtn.disabled = !available;
+        castBtn.classList.toggle("connected", connected);
+        castBtn.title = available ? activeLabel : unavailableLabel;
+        castBtn.setAttribute("aria-label", available ? activeLabel : unavailableLabel);
+
+        // Lecteur plein écran : toujours visible pour préserver la symétrie, grisé/désactivé si indisponible
+        vizCastBtn.hidden = false;
+        vizCastBtn.disabled = !available;
+        vizCastBtn.classList.toggle("connected", connected);
+        vizCastBtn.title = available ? activeLabel : unavailableLabel;
+        vizCastBtn.setAttribute("aria-label", available ? activeLabel : unavailableLabel);
       }
 
       function syncPlayerFromCast() {
@@ -5145,15 +5173,19 @@
       window.__onGCastApiAvailable = (isAvailable) => {
         if (isAvailable) {
           initGoogleCast();
+        } else {
+          updateCastButtonUI();
         }
       };
 
       if (window.cast && window.cast.framework) {
         initGoogleCast();
+      } else {
+        updateCastButtonUI();
       }
 
       function handleCastClick() {
-        if (!castContext) return;
+        if (!castContext || castBtn.disabled) return;
         castContext.requestSession().catch((err) => {
           if (err && err !== "cancel") {
             console.warn("Google Cast session error:", err);
@@ -5340,10 +5372,17 @@
 
       chips.forEach((chip) => {
         chip.addEventListener("click", () => {
-          selectedTag = chip.dataset.tag || "";
-          if (!selectedTag && hqOnly) {
-            hqOnly = false;
-            syncHqUI();
+          const clickedTag = chip.dataset.tag || "";
+          if (!clickedTag) {
+            selectedTag = "";
+            if (hqOnly) {
+              hqOnly = false;
+              syncHqUI();
+            }
+          } else if (clickedTag === selectedTag) {
+            selectedTag = "";
+          } else {
+            selectedTag = clickedTag;
           }
           syncChips(selectedTag);
           if (searchInput.value.length > 0) {
@@ -5408,7 +5447,79 @@
         }
       });
 
+      const MIN_COUNTRY_STATIONS = 10;
+
+      async function loadCountries() {
+        try {
+          const res = await fetch(`${API_BASE}/countries`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!Array.isArray(data)) return;
+
+          const displayNames = typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+            ? new Intl.DisplayNames(["fr"], { type: "region" })
+            : null;
+
+          const byCode = new Map();
+          for (const item of data) {
+            const code = String(item && item.iso_3166_1 || "").trim().toUpperCase();
+            const count = Number(item && item.stationcount) || 0;
+            if (!/^[A-Z]{2}$/.test(code) || count < MIN_COUNTRY_STATIONS) continue;
+
+            let label = String(item && item.name || "").trim();
+            if (displayNames) {
+              try {
+                const frName = displayNames.of(code);
+                if (frName && frName !== code) label = frName;
+              } catch {
+                // Conserver le nom renvoyé par l'API en secours
+              }
+            }
+            if (!label) continue;
+
+            const existing = byCode.get(code);
+            if (!existing || count > existing.count) {
+              byCode.set(code, { code, label, count });
+            }
+          }
+
+          if (byCode.size === 0) return;
+
+          const sorted = Array.from(byCode.values()).sort((a, b) =>
+            a.label.localeCompare(b.label, "fr", { sensitivity: "base" })
+          );
+
+          const currentValue = countrySelect.value;
+          const fragment = document.createDocumentFragment();
+          const allOpt = document.createElement("option");
+          allOpt.value = "";
+          allOpt.textContent = "Tous les pays";
+          fragment.appendChild(allOpt);
+
+          for (const country of sorted) {
+            const opt = document.createElement("option");
+            opt.value = country.code;
+            opt.textContent = country.label;
+            fragment.appendChild(opt);
+          }
+
+          countrySelect.innerHTML = "";
+          countrySelect.appendChild(fragment);
+
+          if (currentValue === "" || byCode.has(currentValue)) {
+            countrySelect.value = currentValue;
+          } else if (byCode.has("FR")) {
+            countrySelect.value = "FR";
+          } else {
+            countrySelect.value = "";
+          }
+        } catch (err) {
+          console.warn("Impossible de charger la liste des pays :", err);
+        }
+      }
+
       // Initial load
+      loadCountries();
       fetchStations();
 
       // Service worker (PWA)
