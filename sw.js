@@ -1,4 +1,4 @@
-const CACHE_NAME = "onde-shell-v37";
+const CACHE_NAME = "onde-shell-v38";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -61,6 +61,22 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  // Manifest : réseau d'abord pour ne pas bloquer ses mises à jour, puis cache en secours
+  if (url.pathname.endsWith("/manifest.json")) {
+    event.respondWith(
+      fetch(request, { cache: "no-cache" })
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("./manifest.json", copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match("./manifest.json"))
     );
     return;
   }
