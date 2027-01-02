@@ -716,15 +716,28 @@
       color: var(--accent-on-soft-strong);
     }
 
-    /* Grille de pays intégrée au panneau (remplace <select> natif) */
+    /* Grille de pays complète et scrollable intégrée au panneau */
     #countryGridPanel {
-      padding: 10px;
+      padding: 8px;
+      max-height: min(38vh, 230px);
+      overflow-y: auto;
       border-radius: 12px;
       border: 1px solid rgba(245, 158, 11, 0.25);
-      background: rgba(0, 0, 0, 0.52);
+      background: rgba(0, 0, 0, 0.56);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(245, 158, 11, 0.35) transparent;
+    }
+
+    #countryGridPanel::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #countryGridPanel::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
     }
 
     #countryGridPanel[hidden] {
@@ -732,14 +745,14 @@
     }
 
     .country-btn {
-      padding: 5px 4px;
+      padding: 6px 8px;
       border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
-      text-align: center;
+      text-align: left;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
@@ -768,7 +781,8 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding-right: 4px;
+      padding: 6px 8px;
+      margin: 0 -4px;
       scrollbar-width: thin;
       scrollbar-color: rgba(245, 158, 11, 0.35) transparent;
     }
@@ -794,7 +808,7 @@
       text-align: left;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 12px;
       cursor: pointer;
       position: relative;
       overflow: hidden;
@@ -860,9 +874,13 @@
     }
 
     .station-item-fav {
+      flex-shrink: 0;
+      min-width: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-size: 15px;
       color: var(--text-muted);
-      flex-shrink: 0;
       line-height: 1;
       padding: 2px;
     }
@@ -1027,6 +1045,7 @@
       const STORAGE_FAVS = "onde_webradio_favorites_v1";
       const STORAGE_LAST_STATION = "onde_tv_last_station_v1";
       const HQ_MIN_BITRATE = 192;
+      const MIN_COUNTRY_STATIONS = 10;
       const TARGET_FPS = 30;
       const FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
       const PLAN_DURATION_MS = 20000;
@@ -1308,6 +1327,11 @@
       let mapDownPressed = false;
       let fpsHudVisible = false;
       let lastRenderMs = 0;
+      let lastFpsValue = 0;
+      let fpsFrameCount = 0;
+      let fpsSampleStartTs = 0;
+      let fpsRafId = 0;
+      let countryChoices = [];
       let planCycleTimer = null;
 
       // État des plans & anti-marquage OLED
@@ -1930,15 +1954,91 @@
         favCountBadge.textContent = String(favorites.length);
       }
 
+      function getPreferredCountryCode() {
+        const lang = String(navigator.language || "").trim();
+        const m = lang.match(/[-_]([A-Za-z]{2})$/);
+        if (m) return m[1].toUpperCase();
+        return "FR";
+      }
+
+      function sortCountryList(items) {
+        const preferred = getPreferredCountryCode();
+        const filtered = items.slice();
+        const prefIdx = filtered.findIndex((c) => c.code === preferred);
+        let prefItem = null;
+        if (prefIdx >= 0) {
+          prefItem = filtered.splice(prefIdx, 1)[0];
+        }
+        filtered.sort((a, b) => a.label.localeCompare(b.label, "fr", { sensitivity: "base" }));
+        const result = [{ code: "", label: "Tous les pays" }];
+        if (prefItem) result.push(prefItem);
+        return result.concat(filtered);
+      }
+
+      async function loadCountriesFromApi() {
+        try {
+          const res = await fetch(`${API_BASE}/countries`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!Array.isArray(data)) return;
+
+          const displayNames =
+            typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+              ? new Intl.DisplayNames(["fr"], { type: "region" })
+              : null;
+
+          const byCode = new Map();
+          for (const item of data) {
+            const code = String((item && item.iso_3166_1) || "").trim().toUpperCase();
+            const count = Number(item && item.stationcount) || 0;
+            if (!/^[A-Z]{2}$/.test(code) || count < MIN_COUNTRY_STATIONS) continue;
+
+            let label = String((item && item.name) || "").trim();
+            if (displayNames) {
+              try {
+                const frName = displayNames.of(code);
+                if (frName && frName !== code) label = frName;
+              } catch {
+                // ignore
+              }
+            }
+            if (!label) continue;
+            const existing = byCode.get(code);
+            if (!existing || count > existing.count) {
+              byCode.set(code, { code, label, count });
+            }
+          }
+          if (byCode.size === 0) return;
+
+          countryChoices = sortCountryList(Array.from(byCode.values()));
+          buildCountryGrid();
+          updateCountryUi();
+          if (menuOpen && countryGridOpen) {
+            const activeBtn = countryGridPanel.querySelector(".country-btn.is-active");
+            refreshFocusables(activeBtn || countryGridPanel.querySelector(".country-btn"));
+          }
+        } catch {
+          // Conserve le fallback local en mode hors ligne
+        }
+      }
+
       function buildCountryGrid() {
+        if (countryChoices.length === 0) {
+          const fallbackItems = COUNTRY_CHOICES.filter((c) => c.code).map((c) => ({
+            code: c.code,
+            label: c.label,
+          }));
+          countryChoices = sortCountryList(fallbackItems);
+        }
         countryGridPanel.innerHTML = "";
-        COUNTRY_CHOICES.forEach((choice) => {
+        countryChoices.forEach((choice) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "country-btn tv-focusable";
           if (choice.code === filterCountry) btn.classList.add("is-active");
           btn.dataset.country = choice.code;
           btn.textContent = choice.label;
+          btn.title = choice.label;
           btn.addEventListener("click", () => {
             filterCountry = choice.code;
             countryGridOpen = false;
@@ -2516,14 +2616,39 @@
       }
 
       function updateFpsBadge() {
-        fpsBadgeEl.textContent = `render: ${lastRenderMs.toFixed(1)} ms (statique) • ${viewportW}×${viewportH} • DPR ${Number(dpr.toFixed(2))}`;
+        fpsBadgeEl.textContent = `${lastFpsValue} fps • ${viewportW}×${viewportH} • DPR ${Number(dpr.toFixed(2))} • render: ${lastRenderMs.toFixed(1)} ms`;
+      }
+
+      function fpsLoopTick(nowTs) {
+        if (!fpsHudVisible) {
+          fpsRafId = 0;
+          return;
+        }
+        fpsRafId = requestAnimationFrame(fpsLoopTick);
+        fpsFrameCount += 1;
+        if (!fpsSampleStartTs) fpsSampleStartTs = nowTs;
+        const elapsed = nowTs - fpsSampleStartTs;
+        if (elapsed >= 750) {
+          lastFpsValue = Math.round((fpsFrameCount * 1000) / elapsed);
+          fpsFrameCount = 0;
+          fpsSampleStartTs = nowTs;
+          updateFpsBadge();
+        }
       }
 
       function toggleFpsHud() {
         fpsHudVisible = !fpsHudVisible;
         fpsBadgeEl.hidden = !fpsHudVisible;
         if (fpsHudVisible) {
+          fpsFrameCount = 0;
+          fpsSampleStartTs = performance.now();
           updateFpsBadge();
+          if (!fpsRafId) {
+            fpsRafId = requestAnimationFrame(fpsLoopTick);
+          }
+        } else if (fpsRafId) {
+          cancelAnimationFrame(fpsRafId);
+          fpsRafId = 0;
         }
       }
 
@@ -2827,6 +2952,7 @@
         stars = generateStars(80);
         resizeCanvas();
         loadGlobeData();
+        loadCountriesFromApi();
         updateHud();
         startTopHudCycle();
         wakeControlsHint();
@@ -2848,6 +2974,7 @@
 
       window.addEventListener("beforeunload", () => {
         clearPlanCycleTimer();
+        if (fpsRafId) cancelAnimationFrame(fpsRafId);
         if (planFadeTimeout) clearTimeout(planFadeTimeout);
         if (controlsHintTimer) clearTimeout(controlsHintTimer);
         if (toastTimer) clearTimeout(toastTimer);
