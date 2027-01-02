@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#000000" />
   <meta name="color-scheme" content="dark" />
   <title>Onde TV</title>
+  <link rel="manifest" href="./manifest-tv.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <style>
     :root {
@@ -2712,6 +2713,16 @@
 
         playCurrentStation({ userInitiated: false });
         renderLoopId = requestAnimationFrame(drawFrame);
+
+        if ("serviceWorker" in navigator) {
+          window.addEventListener("load", () => {
+            navigator.serviceWorker
+              .register("./sw-tv.js", { scope: "./tv.html" })
+              .catch(() => {
+                // Ignore si le contexte ne supporte pas le SW (ex. file://)
+              });
+          });
+        }
       }
 
       window.addEventListener("beforeunload", () => {
