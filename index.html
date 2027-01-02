@@ -103,6 +103,8 @@
       max-width: 100vw;
       overflow-x: hidden;
       min-height: 100%;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
     }
 
     body {
@@ -1519,6 +1521,63 @@
       text-align: center;
       font-size: 0.86rem;
       color: var(--text-muted);
+    }
+
+    @media (prefers-color-scheme: light) {
+      .history-sheet-backdrop {
+        background: rgba(9, 9, 11, 0.36);
+      }
+
+      .history-sheet {
+        background: var(--bg-elevated);
+        border-color: rgba(217, 119, 6, 0.24);
+        box-shadow: 0 -18px 48px rgba(9, 9, 11, 0.16);
+      }
+
+      .history-sheet-header {
+        border-bottom-color: var(--border);
+      }
+
+      .history-sheet-title {
+        color: var(--accent-on-soft-strong);
+      }
+
+      .history-sheet-close {
+        color: var(--text-muted);
+      }
+
+      .history-sheet-close:hover {
+        background: var(--hover-overlay);
+        color: var(--text);
+      }
+
+      .history-item:hover,
+      .history-item:focus-visible {
+        background: var(--accent-soft);
+        border-color: rgba(217, 119, 6, 0.32);
+      }
+
+      .history-item:active {
+        background: rgba(217, 119, 6, 0.18);
+      }
+
+      .history-item-art {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--accent-on-soft);
+      }
+
+      .history-item-name {
+        color: var(--text);
+      }
+
+      .history-item-country {
+        color: var(--text-secondary);
+      }
+
+      .history-sheet-empty {
+        color: var(--text-muted);
+      }
     }
 
     /* Modale bloquante de confirmation du geste retour Android */
@@ -5530,6 +5589,16 @@
           });
         });
       }
+
+      // Verrouillage portrait optionnel en mode PWA standalone
+      try {
+        const isStandalone =
+          (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+          window.navigator.standalone === true;
+        if (isStandalone && screen.orientation && typeof screen.orientation.lock === "function") {
+          screen.orientation.lock("portrait").catch(() => {});
+        }
+      } catch (_) {}
     })();
   </script>
   <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async></script>
