@@ -29,8 +29,8 @@
       --danger: #EF4444;
       --danger-soft: rgba(239, 68, 68, 0.14);
       --danger-text: #FECACA;
-      --safe-x: clamp(28px, 5vw, 76px);
-      --safe-y: clamp(24px, 4.5vh, 60px);
+      --safe-x: clamp(22px, 3.6vw, 56px);
+      --safe-y: clamp(18px, 3vh, 42px);
       --focus-ring: 0 0 0 2px #FBBF24, 0 0 18px rgba(245, 158, 11, 0.42);
     }
 
@@ -122,27 +122,27 @@
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      font-size: clamp(12px, 1.1vw, 15px);
+      font-size: clamp(10px, 0.82vw, 13px);
       font-weight: 600;
       color: var(--text-secondary);
     }
 
     .brand-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
     }
 
     .scene-indicator {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-size: clamp(11px, 0.95vw, 13px);
+      gap: 8px;
+      font-size: clamp(9px, 0.72vw, 11px);
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--text-muted);
@@ -151,11 +151,11 @@
     .scene-steps {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .scene-step {
-      width: 16px;
+      width: 12px;
       height: 2px;
       border-radius: 2px;
       background: rgba(245, 158, 11, 0.22);
@@ -163,34 +163,34 @@
     }
 
     .scene-step.is-active {
-      width: 26px;
+      width: 20px;
       background: var(--accent-hover);
-      box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
     }
 
     /* Toast discret pour ajout/retrait favori et messages rapides */
     #toast {
       position: absolute;
-      top: calc(var(--safe-y) + 38px);
+      top: calc(var(--safe-y) + 28px);
       left: 50%;
-      transform: translate(-50%, -8px);
+      transform: translate(-50%, -6px);
       z-index: 12;
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 18px;
+      gap: 8px;
+      padding: 7px 14px;
       border-radius: 999px;
       background: rgba(9, 9, 11, 0.92);
       border: 1px solid rgba(245, 158, 11, 0.42);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 22px rgba(245, 158, 11, 0.18);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
       color: var(--text);
-      font-size: clamp(13px, 1.1vw, 16px);
+      font-size: clamp(10px, 0.85vw, 13px);
       font-weight: 500;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.28s ease, transform 0.28s ease;
+      transition: opacity 0.24s ease, transform 0.24s ease;
       white-space: nowrap;
-      max-width: min(70vw, 480px);
+      max-width: min(65vw, 420px);
     }
 
     #toast.is-visible {
@@ -201,7 +201,7 @@
     #toastIcon {
       flex-shrink: 0;
       color: var(--accent-hover);
-      font-size: 1.15em;
+      font-size: 1.1em;
       line-height: 1;
     }
 
@@ -217,17 +217,16 @@
       align-items: center;
       justify-content: center;
       line-height: 1;
-      padding: 4px 8px;
-      border-radius: 5px;
+      padding: 3px 6px;
+      border-radius: 4px;
       border: 1px solid rgba(251, 191, 36, 0.55);
       background: var(--accent-soft);
       color: var(--accent-on-soft-strong);
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       vertical-align: middle;
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.22);
     }
 
     #toastIcon.toast-hq-badge.is-off {
@@ -263,7 +262,7 @@
     }
 
     .station-card {
-      max-width: min(58vw, 820px);
+      max-width: min(54vw, 660px);
       transform: translate(var(--oled-shift-x, 0px), var(--oled-shift-y, 0px));
       transition: transform 2s ease;
     }
@@ -271,7 +270,7 @@
     .station-title-row {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: nowrap;
       min-width: 0;
     }
@@ -282,12 +281,12 @@
 
     #stationName {
       min-width: 0;
-      font-size: clamp(28px, 3.6vw, 56px);
+      font-size: clamp(20px, 2.4vw, 38px);
       font-weight: 700;
-      letter-spacing: -0.025em;
-      line-height: 1.08;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
       color: var(--text);
-      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -298,16 +297,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 4px 10px;
-      border-radius: 6px;
+      line-height: 1;
+      padding: 3px 7px;
+      border-radius: 5px;
       border: 1px solid rgba(251, 191, 36, 0.55);
       background: var(--accent-soft);
       color: var(--accent-on-soft-strong);
-      font-size: clamp(11px, 1vw, 14px);
+      font-size: clamp(9px, 0.72vw, 11px);
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
-      box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
     }
 
     #hqBadge[hidden] {
@@ -315,23 +314,22 @@
     }
 
     .station-meta {
-      margin-top: 10px;
+      margin-top: 6px;
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-size: clamp(15px, 1.45vw, 22px);
+      gap: 7px;
+      font-size: clamp(11px, 1vw, 16px);
       font-weight: 450;
       color: var(--text-secondary);
-      text-shadow: 0 1px 16px rgba(0, 0, 0, 0.95);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95);
     }
 
     .status-dot {
-      width: 10px;
-      height: 10px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       flex-shrink: 0;
       background: var(--accent);
-      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
     }
 
     .status-dot.is-live {
@@ -362,8 +360,8 @@
     }
 
     #stationCoords {
-      margin-top: 8px;
-      font-size: clamp(12px, 1vw, 15px);
+      margin-top: 5px;
+      font-size: clamp(9px, 0.72vw, 12px);
       letter-spacing: 0.08em;
       color: rgba(252, 211, 77, 0.72);
       font-variant-numeric: tabular-nums;
@@ -376,41 +374,63 @@
     }
 
     #errorBanner {
-      margin-top: 12px;
+      margin-top: 8px;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 8px;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
       border: 1px solid rgba(239, 68, 68, 0.35);
       background: var(--danger-soft);
       color: var(--danger-text);
-      font-size: clamp(12px, 1.05vw, 15px);
+      font-size: clamp(10px, 0.8vw, 12px);
     }
 
     #errorBanner[hidden] {
       display: none;
     }
 
-    /* Aide télécommande très discrète affichée temporairement avec le HUD haut */
+    /* Badge FPS / résolution à la demande (appui long sur ↓) */
+    #fpsBadge {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      z-index: 20;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(9, 9, 11, 0.78);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: var(--accent-on-soft);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+
+    #fpsBadge[hidden] {
+      display: none;
+    }
+
+    /* Aide télécommande très discrète affichée temporairement */
     #controlsHint {
       position: absolute;
-      bottom: calc(var(--safe-y) + 4px);
+      bottom: calc(var(--safe-y) + 2px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 6;
       display: inline-flex;
       align-items: center;
-      gap: 12px;
-      padding: 7px 14px;
+      gap: 9px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: rgba(9, 9, 11, 0.84);
       border: 1px solid rgba(245, 158, 11, 0.24);
       color: var(--text-secondary);
-      font-size: clamp(11px, 0.92vw, 13px);
+      font-size: clamp(9px, 0.7vw, 11px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.45s ease;
+      transition: opacity 0.4s ease;
       white-space: nowrap;
     }
 
@@ -437,27 +457,24 @@
        ============================================================ */
     #menuOverlay {
       position: fixed;
-      top: clamp(18px, 3vh, 36px);
-      right: clamp(18px, 2.8vw, 44px);
-      bottom: clamp(18px, 3vh, 36px);
-      width: min(460px, 42vw);
-      min-width: 310px;
+      top: clamp(14px, 2.6vh, 30px);
+      right: clamp(14px, 2.4vw, 36px);
+      bottom: clamp(14px, 2.6vh, 30px);
+      width: min(360px, 32vw);
+      min-width: 260px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 18px;
-      border-radius: 18px;
+      gap: 9px;
+      padding: 14px;
+      border-radius: 14px;
       background: var(--panel-bg);
       border: 1px solid var(--border-amber);
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.78),
-        0 0 36px rgba(245, 158, 11, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
       z-index: 10;
-      transform: translateX(calc(100% + 48px));
+      transform: translateX(calc(100% + 40px));
       opacity: 0;
       pointer-events: none;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
 
     #menuOverlay.is-open {
@@ -493,18 +510,18 @@
     }
 
     .tab-btn {
-      padding: 10px 14px;
-      border-radius: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
-      font-size: 15px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .tab-btn.is-active {
@@ -514,9 +531,9 @@
     }
 
     .tab-count {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 1px 7px;
+      padding: 1px 6px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
       color: var(--text-secondary);
@@ -545,13 +562,13 @@
 
     #searchInput {
       flex: 1;
-      height: 44px;
-      padding: 0 14px;
-      border-radius: 10px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
       border: 1px solid var(--border);
       background: rgba(0, 0, 0, 0.55);
       color: var(--text);
-      font-size: 15px;
+      font-size: 12.5px;
       font-family: inherit;
     }
 
@@ -560,19 +577,19 @@
     }
 
     #countryToggleBtn {
-      height: 44px;
-      padding: 0 14px;
-      border-radius: 10px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     #countryToggleBtn.is-active {
@@ -584,16 +601,16 @@
     .chips-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 5px;
     }
 
     .chip-btn {
-      padding: 6px 12px;
+      padding: 4px 9px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -626,12 +643,12 @@
     }
 
     .country-btn {
-      padding: 7px 6px;
-      border-radius: 8px;
+      padding: 5px 4px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       text-align: center;
       cursor: pointer;
@@ -647,7 +664,7 @@
     }
 
     .list-status {
-      font-size: 12px;
+      font-size: 10.5px;
       color: var(--text-muted);
       display: flex;
       align-items: center;
@@ -679,16 +696,16 @@
     .station-item {
       width: 100%;
       flex-shrink: 0;
-      min-height: 60px;
-      padding: 12px 14px;
-      border-radius: 12px;
+      min-height: 46px;
+      padding: 8px 11px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       text-align: left;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       cursor: pointer;
       position: relative;
       overflow: hidden;
@@ -720,7 +737,7 @@
     }
 
     .station-item-name {
-      font-size: 15px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text);
       white-space: nowrap;
@@ -730,31 +747,31 @@
 
     .station-item-meta {
       margin-top: 2px;
-      font-size: 12px;
+      font-size: 10.5px;
       color: var(--text-secondary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .mini-hq {
       display: inline-flex;
       align-items: center;
-      padding: 1px 5px;
-      border-radius: 4px;
+      padding: 1px 4px;
+      border-radius: 3px;
       background: var(--accent-soft);
       border: 1px solid rgba(251, 191, 36, 0.45);
       color: var(--accent-on-soft-strong);
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 700;
       letter-spacing: 0.06em;
     }
 
     .station-item-fav {
-      font-size: 18px;
+      font-size: 15px;
       color: var(--text-muted);
       flex-shrink: 0;
       line-height: 1;
@@ -812,6 +829,8 @@
       <span id="toastIcon" aria-hidden="true">♥</span>
       <span id="toastText"></span>
     </div>
+
+    <div id="fpsBadge" hidden aria-hidden="true">0 fps</div>
 
     <div id="controlsHint" aria-hidden="true">
       <span><span class="kbd">OK</span>Menu</span>
@@ -1133,6 +1152,7 @@
       const stationMetaTextEl = document.getElementById("stationMetaText");
       const stationCoordsEl = document.getElementById("stationCoords");
       const errorBannerEl = document.getElementById("errorBanner");
+      const fpsBadgeEl = document.getElementById("fpsBadge");
       const audio = document.getElementById("audioPlayer");
 
       // Menu overlay
@@ -1184,6 +1204,13 @@
       let mapUpTimer = null;
       let mapUpHandled = false;
       let mapUpDown = false;
+      let mapDownTimer = null;
+      let mapDownHandled = false;
+      let mapDownPressed = false;
+      let fpsHudVisible = false;
+      let fpsFrameCount = 0;
+      let fpsLastSampleTs = 0;
+      let lastFpsValue = 0;
 
       // État des plans & anti-marquage OLED
       let planIndex = 0;
@@ -1215,6 +1242,13 @@
       let lastFrameTs = 0;
       let lastDrawTs = 0;
       let renderLoopId = 0;
+      const globeCacheCanvas = document.createElement("canvas");
+      const globeCacheCtx = globeCacheCanvas.getContext("2d");
+      let globeCacheDirty = true;
+      let lastCacheKey = "";
+      let lastCachedRotLon = NaN;
+      let lastCachedRotLat = NaN;
+      let lastCachedRadius = NaN;
 
       // ============================================================
       // 3. Structure prête pour futur receiver Google Cast (non actif)
@@ -2336,13 +2370,15 @@
           return (seed - 1) / 2147483646;
         };
         for (let i = 0; i < count; i++) {
+          const amber = rand() > 0.72;
+          const baseAlpha = rand() * 0.28 + 0.08;
           list.push({
             x: rand(),
             y: rand(),
-            r: rand() * 1.15 + 0.35,
-            a: rand() * 0.34 + 0.08,
-            amber: rand() > 0.72,
-            phase: rand() * Math.PI * 2,
+            r: rand() * 1.1 + 0.35,
+            fill: amber
+              ? `rgba(251, 191, 36, ${baseAlpha.toFixed(2)})`
+              : `rgba(244, 244, 245, ${baseAlpha.toFixed(2)})`,
           });
         }
         return list;
@@ -2351,10 +2387,31 @@
       function resizeCanvas() {
         viewportW = window.innerWidth;
         viewportH = window.innerHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(viewportW * dpr);
-        canvas.height = Math.round(viewportH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // Plafonne DPR à 1 pour éviter tout suréchantillonnage sur Android TV / Google TV Streamer
+        dpr = 1;
+        canvas.width = viewportW;
+        canvas.height = viewportH;
+        globeCacheCanvas.width = viewportW;
+        globeCacheCanvas.height = viewportH;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        globeCacheCtx.setTransform(1, 0, 0, 1, 0, 0);
+        globeCacheDirty = true;
+        if (fpsHudVisible) updateFpsBadge();
+      }
+
+      function updateFpsBadge() {
+        const rawDpr = window.devicePixelRatio || 1;
+        fpsBadgeEl.textContent = `${lastFpsValue} fps • ${viewportW}×${viewportH} • DPR ${Number(rawDpr.toFixed(2))}`;
+      }
+
+      function toggleFpsHud() {
+        fpsHudVisible = !fpsHudVisible;
+        fpsBadgeEl.hidden = !fpsHudVisible;
+        if (fpsHudVisible) {
+          fpsFrameCount = 0;
+          fpsLastSampleTs = performance.now();
+          updateFpsBadge();
+        }
       }
 
       function loadGlobeData() {
@@ -2366,8 +2423,8 @@
         globeDataState = "loading";
         globeGraticuleCoarse = buildGraticule(30);
         globeGraticuleFine = buildGraticule(10);
-        globeProjection = d3.geoOrthographic().clipAngle(90).precision(0.6);
-        globePath = d3.geoPath(globeProjection, ctx);
+        globeProjection = d3.geoOrthographic().clipAngle(90).precision(1.2);
+        globePath = d3.geoPath(globeProjection, globeCacheCtx);
 
         fetch("./vendor/countries-110m.json")
           .then((res) => {
@@ -2382,12 +2439,111 @@
               if (f.id != null) globeCountryById.set(String(f.id), f);
             });
             globeDataState = "ready";
+            globeCacheDirty = true;
             resolveStationGeo(currentStation);
             updateHud();
           })
           .catch(() => {
             globeDataState = "error";
           });
+      }
+
+      function renderGlobeCache(plan, cx, cy, radius, rotLon, rotLat) {
+        const g = globeCacheCtx;
+        g.fillStyle = "#000000";
+        g.fillRect(0, 0, viewportW, viewportH);
+
+        // Étoiles statiques légères (pré-calculées sans allocation par frame)
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          g.fillStyle = s.fill;
+          g.fillRect(s.x * viewportW, s.y * viewportH, s.r, s.r);
+        }
+
+        const haloOuter = Math.min(Math.max(viewportW, viewportH) * 0.9, radius * 1.44);
+        const haloGrad = g.createRadialGradient(
+          cx, cy, Math.max(0, radius * 0.68),
+          cx, cy, haloOuter
+        );
+        haloGrad.addColorStop(0, "rgba(245, 158, 11, 0.12)");
+        haloGrad.addColorStop(0.38, "rgba(245, 158, 11, 0.045)");
+        haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        g.fillStyle = haloGrad;
+        g.beginPath();
+        g.arc(cx, cy, haloOuter, 0, Math.PI * 2);
+        g.fill();
+
+        const sphereGrad = g.createRadialGradient(
+          cx - radius * 0.28, cy - radius * 0.28, radius * 0.08,
+          cx, cy, radius
+        );
+        sphereGrad.addColorStop(0, "rgba(26, 19, 10, 0.88)");
+        sphereGrad.addColorStop(0.65, "rgba(7, 6, 6, 0.96)");
+        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.06)");
+        g.fillStyle = sphereGrad;
+        g.beginPath();
+        g.arc(cx, cy, radius, 0, Math.PI * 2);
+        g.fill();
+
+        if (globeDataState === "ready" && globeProjection && globePath) {
+          globeProjection.scale(radius).translate([cx, cy]).rotate([rotLon, rotLat, 0]);
+
+          g.save();
+          g.lineJoin = "round";
+          g.lineCap = "round";
+
+          const graticule = plan.id === "continent" ? globeGraticuleCoarse : globeGraticuleFine;
+          if (graticule) {
+            g.beginPath();
+            globePath(graticule);
+            g.strokeStyle =
+              plan.id === "city" ? "rgba(245, 158, 11, 0.08)" : "rgba(245, 158, 11, 0.055)";
+            g.lineWidth = plan.id === "city" ? 0.65 : 0.5;
+            g.stroke();
+          }
+
+          if (globeCountries) {
+            g.beginPath();
+            globePath(globeCountries);
+            g.fillStyle = "rgba(245, 158, 11, 0.045)";
+            g.fill();
+            g.strokeStyle = "rgba(245, 158, 11, 0.22)";
+            g.lineWidth = plan.id === "continent" ? 0.65 : 0.9;
+            g.stroke();
+          }
+
+          if (globeBorders) {
+            g.beginPath();
+            globePath(globeBorders);
+            g.strokeStyle = "rgba(245, 158, 11, 0.28)";
+            g.lineWidth = plan.id === "continent" ? 0.6 : 0.85;
+            g.stroke();
+          }
+
+          // Pays actif : double tracé superposé sans shadowBlur coûteux
+          if (targetIsoNum && globeCountryById.has(targetIsoNum)) {
+            const activeFeature = globeCountryById.get(targetIsoNum);
+            g.beginPath();
+            globePath(activeFeature);
+            g.fillStyle = "rgba(245, 158, 11, 0.19)";
+            g.fill();
+            g.strokeStyle = "rgba(245, 158, 11, 0.28)";
+            g.lineWidth = plan.id === "continent" ? 3.5 : 4.6;
+            g.stroke();
+            g.strokeStyle = "rgba(251, 191, 36, 0.86)";
+            g.lineWidth = plan.id === "continent" ? 1.2 : 1.6;
+            g.stroke();
+          }
+
+          g.restore();
+        }
+
+        // Contour fin atmosphérique sans shadowBlur
+        g.beginPath();
+        g.arc(cx, cy, radius, 0, Math.PI * 2);
+        g.strokeStyle = "rgba(245, 158, 11, 0.30)";
+        g.lineWidth = 1.1;
+        g.stroke();
       }
 
       function drawFrame(nowTs) {
@@ -2399,6 +2555,18 @@
         const dt = Math.min(0.1, (nowTs - lastFrameTs) / 1000);
         lastFrameTs = nowTs;
         lastDrawTs = nowTs;
+
+        if (fpsHudVisible) {
+          fpsFrameCount += 1;
+          if (!fpsLastSampleTs) fpsLastSampleTs = nowTs;
+          const elapsed = nowTs - fpsLastSampleTs;
+          if (elapsed >= 750) {
+            lastFpsValue = Math.round((fpsFrameCount * 1000) / elapsed);
+            fpsFrameCount = 0;
+            fpsLastSampleTs = nowTs;
+            updateFpsBadge();
+          }
+        }
 
         if (!isTransitioningPlan) {
           planElapsedMs += dt * 1000;
@@ -2415,22 +2583,6 @@
         const progress = Math.min(1, planElapsedMs / PLAN_DURATION_MS);
         const easedProgress = 0.5 - Math.cos(progress * Math.PI) * 0.5;
 
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(0, 0, viewportW, viewportH);
-
-        const tSec = nowTs * 0.001;
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          const twinkle = 0.72 + 0.28 * Math.sin(tSec * 0.55 + s.phase);
-          const alpha = (s.a * twinkle).toFixed(3);
-          ctx.fillStyle = s.amber
-            ? `rgba(251, 191, 36, ${alpha})`
-            : `rgba(244, 244, 245, ${alpha})`;
-          ctx.beginPath();
-          ctx.arc(s.x * viewportW, s.y * viewportH, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
         const minDim = Math.min(viewportW, viewportH);
         const zoomDrift = 1 + (easedProgress - 0.5) * 0.08;
         const radius = minDim * plan.scaleFactor * zoomDrift;
@@ -2442,92 +2594,22 @@
         const rotLon = -(targetCoord[0] + lonOffset);
         const rotLat = -(targetCoord[1] + latOffset);
 
-        const haloOuter = Math.min(Math.max(viewportW, viewportH) * 0.9, radius * 1.48);
-        const haloGrad = ctx.createRadialGradient(
-          cx, cy, Math.max(0, radius * 0.65),
-          cx, cy, haloOuter
-        );
-        haloGrad.addColorStop(0, "rgba(245, 158, 11, 0.14)");
-        haloGrad.addColorStop(0.35, "rgba(245, 158, 11, 0.055)");
-        haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = haloGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, haloOuter, 0, Math.PI * 2);
-        ctx.fill();
+        const cacheKey = `${plan.id}|${targetIsoNum || ""}|${viewportW}x${viewportH}|${globeDataState}`;
+        const cameraMoved =
+          Math.abs(rotLon - lastCachedRotLon) > 0.09 ||
+          Math.abs(rotLat - lastCachedRotLat) > 0.09 ||
+          Math.abs(radius - lastCachedRadius) > 0.6;
 
-        const sphereGrad = ctx.createRadialGradient(
-          cx - radius * 0.28, cy - radius * 0.28, radius * 0.08,
-          cx, cy, radius
-        );
-        sphereGrad.addColorStop(0, "rgba(28, 20, 10, 0.88)");
-        sphereGrad.addColorStop(0.62, "rgba(7, 6, 6, 0.96)");
-        sphereGrad.addColorStop(0.95, "rgba(10, 8, 5, 0.98)");
-        sphereGrad.addColorStop(1, "rgba(245, 158, 11, 0.08)");
-        ctx.fillStyle = sphereGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (globeDataState === "ready" && globeProjection && globePath) {
-          globeProjection.scale(radius).translate([cx, cy]).rotate([rotLon, rotLat, 0]);
-
-          ctx.save();
-          ctx.lineJoin = "round";
-          ctx.lineCap = "round";
-
-          const graticule = plan.id === "continent" ? globeGraticuleCoarse : globeGraticuleFine;
-          if (graticule) {
-            ctx.beginPath();
-            globePath(graticule);
-            ctx.strokeStyle =
-              plan.id === "city" ? "rgba(245, 158, 11, 0.09)" : "rgba(245, 158, 11, 0.065)";
-            ctx.lineWidth = plan.id === "city" ? 0.7 : 0.55;
-            ctx.stroke();
-          }
-
-          if (globeCountries) {
-            ctx.beginPath();
-            globePath(globeCountries);
-            ctx.fillStyle = "rgba(245, 158, 11, 0.05)";
-            ctx.fill();
-            ctx.strokeStyle = "rgba(245, 158, 11, 0.24)";
-            ctx.lineWidth = plan.id === "continent" ? 0.7 : 0.95;
-            ctx.stroke();
-          }
-
-          if (globeBorders) {
-            ctx.beginPath();
-            globePath(globeBorders);
-            ctx.strokeStyle = "rgba(245, 158, 11, 0.30)";
-            ctx.lineWidth = plan.id === "continent" ? 0.65 : 0.9;
-            ctx.stroke();
-          }
-
-          if (targetIsoNum && globeCountryById.has(targetIsoNum)) {
-            const activeFeature = globeCountryById.get(targetIsoNum);
-            const isPlaying = playbackState === "playing";
-            const glowPulse = isPlaying ? 0.5 + 0.5 * Math.sin(tSec * 2.2) : 0.25;
-
-            ctx.beginPath();
-            globePath(activeFeature);
-            ctx.fillStyle = `rgba(245, 158, 11, ${(0.16 + glowPulse * 0.09).toFixed(3)})`;
-            ctx.fill();
-            ctx.strokeStyle = `rgba(251, 191, 36, ${(0.72 + glowPulse * 0.22).toFixed(3)})`;
-            ctx.lineWidth = plan.id === "continent" ? 1.35 : 1.9;
-            ctx.shadowColor = "rgba(245, 158, 11, 0.55)";
-            ctx.shadowBlur = plan.id === "continent" ? 12 : 18;
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-          }
-
-          ctx.restore();
+        if (globeCacheDirty || cacheKey !== lastCacheKey || cameraMoved) {
+          renderGlobeCache(plan, cx, cy, radius, rotLon, rotLat);
+          globeCacheDirty = false;
+          lastCacheKey = cacheKey;
+          lastCachedRotLon = rotLon;
+          lastCachedRotLat = rotLat;
+          lastCachedRadius = radius;
         }
 
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(245, 158, 11, 0.34)";
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
+        ctx.drawImage(globeCacheCanvas, 0, 0);
 
         if (globeProjection && window.d3) {
           const pt = globeProjection(targetCoord);
@@ -2535,62 +2617,50 @@
             const px = pt[0];
             const py = pt[1];
             const isPlaying = playbackState === "playing";
-            pulsePhase = (pulsePhase + dt * (isPlaying ? 0.45 : 0.18)) % 1;
+            pulsePhase = (pulsePhase + dt * (isPlaying ? 0.36 : 0.14)) % 1;
 
-            ctx.save();
-            const ringCount = plan.id === "city" ? 4 : 3;
+            // 2 ondes fines et discrètes autour de la station (sans shadowBlur)
             const maxRingR =
               plan.id === "continent"
-                ? Math.min(radius * 0.42, 95)
+                ? Math.min(radius * 0.34, 72)
                 : plan.id === "country"
-                  ? 120
-                  : 155;
+                  ? 86
+                  : 108;
 
-            for (let i = 0; i < ringCount; i++) {
-              const p = (pulsePhase + i / ringCount) % 1;
-              const r = 6 + p * maxRingR;
-              const alpha = (1 - p) * (isPlaying ? 0.62 : 0.28);
+            for (let i = 0; i < 2; i++) {
+              const p = (pulsePhase + i * 0.5) % 1;
+              const r = 5 + p * maxRingR;
+              const alpha = (1 - p) * (isPlaying ? 0.38 : 0.18);
               ctx.beginPath();
               ctx.arc(px, py, r, 0, Math.PI * 2);
-              ctx.strokeStyle = `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
-              ctx.lineWidth = (1 - p) * 2.2 + 0.6;
+              ctx.strokeStyle = `rgba(251, 191, 36, ${alpha.toFixed(2)})`;
+              ctx.lineWidth = 0.9;
               ctx.stroke();
             }
 
             if (plan.id === "city") {
-              const arm = 34;
-              const gap = 14;
-              ctx.strokeStyle = "rgba(252, 211, 77, 0.48)";
-              ctx.lineWidth = 1;
+              const arm = 26;
+              const gap = 11;
+              ctx.strokeStyle = "rgba(252, 211, 77, 0.38)";
+              ctx.lineWidth = 0.9;
               ctx.beginPath();
               ctx.moveTo(px - arm, py); ctx.lineTo(px - gap, py);
               ctx.moveTo(px + gap, py); ctx.lineTo(px + arm, py);
               ctx.moveTo(px, py - arm); ctx.lineTo(px, py - gap);
               ctx.moveTo(px, py + gap); ctx.lineTo(px, py + arm);
               ctx.stroke();
-
-              ctx.beginPath();
-              ctx.arc(px, py, 22, 0, Math.PI * 2);
-              ctx.strokeStyle = "rgba(245, 158, 11, 0.30)";
-              ctx.setLineDash([4, 5]);
-              ctx.stroke();
-              ctx.setLineDash([]);
             }
 
-            const beaconGlow = ctx.createRadialGradient(px, py, 0, px, py, 26);
-            beaconGlow.addColorStop(0, "rgba(253, 230, 138, 0.95)");
-            beaconGlow.addColorStop(0.28, "rgba(245, 158, 11, 0.58)");
-            beaconGlow.addColorStop(1, "rgba(245, 158, 11, 0)");
-            ctx.fillStyle = beaconGlow;
+            // Simple halo plat semi-transparent + cœur net (sans gradient recréé ni shadowBlur)
             ctx.beginPath();
-            ctx.arc(px, py, 26, 0, Math.PI * 2);
+            ctx.arc(px, py, 12, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
             ctx.fill();
 
             ctx.beginPath();
-            ctx.arc(px, py, hasPreciseCoords ? 4.5 : 3.8, 0, Math.PI * 2);
+            ctx.arc(px, py, hasPreciseCoords ? 3.4 : 2.8, 0, Math.PI * 2);
             ctx.fillStyle = "#FEF3C7";
             ctx.fill();
-            ctx.restore();
           }
         }
       }
@@ -2606,6 +2676,10 @@
         if (mapUpTimer) {
           clearTimeout(mapUpTimer);
           mapUpTimer = null;
+        }
+        if (mapDownTimer) {
+          clearTimeout(mapDownTimer);
+          mapDownTimer = null;
         }
       }
 
@@ -2645,7 +2719,17 @@
             mapUpHandled = true;
             toggleFavorite(currentStation);
           }, LONG_PRESS_MS);
-        } else if (key === "ArrowDown" || key === " " || key === "MediaPlayPause") {
+        } else if (key === "ArrowDown") {
+          e.preventDefault();
+          if (mapDownPressed) return;
+          mapDownPressed = true;
+          mapDownHandled = false;
+          mapDownTimer = setTimeout(() => {
+            mapDownTimer = null;
+            mapDownHandled = true;
+            toggleFpsHud();
+          }, LONG_PRESS_MS);
+        } else if (key === " " || key === "MediaPlayPause") {
           e.preventDefault();
           togglePlayback();
         } else if (key === "MediaPlay") {
@@ -2682,6 +2766,16 @@
             toggleNavSource();
           }
           mapUpHandled = false;
+        } else if (e.key === "ArrowDown") {
+          mapDownPressed = false;
+          if (mapDownTimer) {
+            clearTimeout(mapDownTimer);
+            mapDownTimer = null;
+          }
+          if (!mapDownHandled) {
+            togglePlayback();
+          }
+          mapDownHandled = false;
         }
       }
 
@@ -2704,7 +2798,7 @@
         saveLastStation(currentStation);
         resolveStationGeo(currentStation);
 
-        stars = generateStars(110);
+        stars = generateStars(80);
         resizeCanvas();
         loadGlobeData();
         updateHud();
