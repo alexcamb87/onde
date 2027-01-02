@@ -75,13 +75,91 @@
       z-index: 0;
     }
 
+    #globeLayer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      will-change: transform;
+      transform-origin: 50% 50%;
+      pointer-events: none;
+    }
+
+    #globeLayer.kenburns-in {
+      animation: kenBurnsIn 21s linear forwards;
+    }
+
+    #globeLayer.kenburns-out {
+      animation: kenBurnsOut 21s linear forwards;
+    }
+
+    @keyframes kenBurnsIn {
+      from { transform: scale(1) translate3d(-0.6%, 0.4%, 0); }
+      to   { transform: scale(1.10) translate3d(0.6%, -0.4%, 0); }
+    }
+
+    @keyframes kenBurnsOut {
+      from { transform: scale(1.09) translate3d(0.5%, 0.3%, 0); }
+      to   { transform: scale(1) translate3d(-0.5%, -0.3%, 0); }
+    }
+
     #globeCanvas {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       display: block;
-      z-index: 1;
+    }
+
+    /* Balise station & 2 anneaux d'ondes en pur CSS GPU */
+    #stationBeacon {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    #stationBeacon[hidden] {
+      display: none;
+    }
+
+    .beacon-dot {
+      position: absolute;
+      left: -3.5px;
+      top: -3.5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #FEF3C7;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28), 0 0 12px rgba(245, 158, 11, 0.65);
+    }
+
+    .beacon-ring {
+      position: absolute;
+      left: -38px;
+      top: -38px;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: beaconWave 3.6s ease-out infinite;
+    }
+
+    .beacon-ring-2 {
+      animation-delay: 1.8s;
+    }
+
+    #stationBeacon.is-paused .beacon-ring {
+      animation-play-state: paused;
+      opacity: 0.14;
+      transform: scale(0.45);
+    }
+
+    @keyframes beaconWave {
+      0%   { transform: scale(0.18); opacity: 0.62; }
+      100% { transform: scale(1); opacity: 0; }
     }
 
     /* Voile de fondu noir OLED pour enchaîner les 3 plans */
@@ -818,7 +896,14 @@
 <body>
   <main id="stage" aria-label="Interface Onde TV — Terre PS3">
     <div id="atmosphereLayer" aria-hidden="true"></div>
-    <canvas id="globeCanvas"></canvas>
+    <div id="globeLayer" aria-hidden="true">
+      <canvas id="globeCanvas"></canvas>
+      <div id="stationBeacon" hidden>
+        <span class="beacon-ring beacon-ring-1"></span>
+        <span class="beacon-ring beacon-ring-2"></span>
+        <span class="beacon-dot"></span>
+      </div>
+    </div>
     <div id="sceneFade" aria-hidden="true"></div>
     <div id="vignette" aria-hidden="true"></div>
 
@@ -1149,6 +1234,8 @@
       // ============================================================
       const canvas = document.getElementById("globeCanvas");
       const ctx = canvas.getContext("2d");
+      const globeLayerEl = document.getElementById("globeLayer");
+      const stationBeaconEl = document.getElementById("stationBeacon");
       const sceneFade = document.getElementById("sceneFade");
       const topHud = document.getElementById("topHud");
       const sceneLabel = document.getElementById("sceneLabel");
@@ -1220,12 +1307,8 @@
       let mapDownHandled = false;
       let mapDownPressed = false;
       let fpsHudVisible = false;
-      let fpsFrameCount = 0;
-      let fpsLastSampleTs = 0;
-      let lastFpsValue = 0;
-      let drawTimeSumMs = 0;
-      let drawTimeCount = 0;
-      let lastAvgDrawMs = 0;
+      let lastRenderMs = 0;
+      let planCycleTimer = null;
 
       // État des plans & anti-marquage OLED
       let planIndex = 0;
@@ -1507,6 +1590,7 @@
       function setPlaybackState(nextState, errorMessage = "") {
         playbackState = nextState;
         lastErrorMessage = errorMessage;
+        stationBeaconEl.classList.toggle("is-paused", nextState !== "playing");
         updateHud();
         CastReceiverAdapter.notifyState();
       }
@@ -1604,6 +1688,8 @@
           planElapsedMs = 0;
           resolveStationGeo(currentStation);
           startTopHudCycle();
+          renderCurrentPlan({ restartKenBurns: true });
+          scheduleNextPlan();
           updateHud();
         } else {
           startTopHudCycle();
@@ -1789,7 +1875,26 @@
         stationHud.style.setProperty("--oled-shift-y", `${shiftY}px`);
       }
 
+      function clearPlanCycleTimer() {
+        if (planCycleTimer) {
+          clearTimeout(planCycleTimer);
+          planCycleTimer = null;
+        }
+      }
+
+      function scheduleNextPlan() {
+        clearPlanCycleTimer();
+        planCycleTimer = setTimeout(() => {
+          const nextPlan = planIndex + 1;
+          if (nextPlan >= CAMERA_PLANS.length && topHudCycleActive) {
+            hideTopHud();
+          }
+          triggerPlanTransition(nextPlan, { toggleAlign: true });
+        }, PLAN_DURATION_MS);
+      }
+
       function triggerPlanTransition(nextPlanIndex, options = {}) {
+        clearPlanCycleTimer();
         if (isTransitioningPlan && planFadeTimeout) {
           clearTimeout(planFadeTimeout);
         }
@@ -1806,12 +1911,14 @@
           if (typeof options.afterSwap === "function") {
             options.afterSwap();
           }
+          renderCurrentPlan({ restartKenBurns: true });
           updateHud();
 
           requestAnimationFrame(() => {
             sceneFade.classList.remove("is-fading");
             stationHud.classList.remove("is-hidden");
             isTransitioningPlan = false;
+            scheduleNextPlan();
           });
         }, FADE_DURATION_MS);
       }
@@ -2404,22 +2511,18 @@
         canvas.width = Math.round(viewportW * dpr);
         canvas.height = Math.round(viewportH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        cameraDirty = true;
+        renderCurrentPlan({ restartKenBurns: false });
         if (fpsHudVisible) updateFpsBadge();
       }
 
       function updateFpsBadge() {
-        fpsBadgeEl.textContent = `${lastFpsValue} fps • draw: ${lastAvgDrawMs.toFixed(1)} ms • ${viewportW}×${viewportH} • DPR ${Number(dpr.toFixed(2))}`;
+        fpsBadgeEl.textContent = `render: ${lastRenderMs.toFixed(1)} ms (statique) • ${viewportW}×${viewportH} • DPR ${Number(dpr.toFixed(2))}`;
       }
 
       function toggleFpsHud() {
         fpsHudVisible = !fpsHudVisible;
         fpsBadgeEl.hidden = !fpsHudVisible;
         if (fpsHudVisible) {
-          fpsFrameCount = 0;
-          drawTimeSumMs = 0;
-          drawTimeCount = 0;
-          fpsLastSampleTs = performance.now();
           updateFpsBadge();
         }
       }
@@ -2450,8 +2553,8 @@
               if (f.id != null) globeCountryById.set(String(f.id), f);
             });
             globeDataState = "ready";
-            cameraDirty = true;
             resolveStationGeo(currentStation);
+            renderCurrentPlan({ restartKenBurns: true });
             updateHud();
           })
           .catch(() => {
@@ -2459,85 +2562,27 @@
           });
       }
 
-      function drawFrame(nowTs) {
-        renderLoopId = requestAnimationFrame(drawFrame);
+      function restartKenBurnsAnimation() {
+        const cls = planIndex % 2 === 0 ? "kenburns-in" : "kenburns-out";
+        globeLayerEl.classList.remove("kenburns-in", "kenburns-out");
+        void globeLayerEl.offsetWidth;
+        globeLayerEl.classList.add(cls);
+      }
 
-        if (!lastFrameTs) {
-          lastFrameTs = nowTs;
-          lastDrawTs = nowTs;
-        }
-        // Cadence régulière sans dérive d'horloge (plafond 30 fps)
-        if (nowTs - lastDrawTs < FRAME_INTERVAL_MS - 0.5) return;
-
-        const dt = Math.min(0.1, (nowTs - lastFrameTs) / 1000);
-        lastFrameTs = nowTs;
-        lastDrawTs =
-          nowTs - lastDrawTs > FRAME_INTERVAL_MS * 2
-            ? nowTs
-            : lastDrawTs + FRAME_INTERVAL_MS;
-
-        if (fpsHudVisible) {
-          fpsFrameCount += 1;
-          if (!fpsLastSampleTs) fpsLastSampleTs = nowTs;
-          const elapsed = nowTs - fpsLastSampleTs;
-          if (elapsed >= 750) {
-            lastFpsValue = Math.round((fpsFrameCount * 1000) / elapsed);
-            lastAvgDrawMs = drawTimeCount > 0 ? drawTimeSumMs / drawTimeCount : 0;
-            fpsFrameCount = 0;
-            drawTimeSumMs = 0;
-            drawTimeCount = 0;
-            fpsLastSampleTs = nowTs;
-            updateFpsBadge();
-          }
-        }
-
-        if (!isTransitioningPlan) {
-          planElapsedMs += dt * 1000;
-          if (planElapsedMs >= PLAN_DURATION_MS) {
-            const nextPlan = planIndex + 1;
-            if (nextPlan >= CAMERA_PLANS.length && topHudCycleActive) {
-              hideTopHud();
-            }
-            triggerPlanTransition(nextPlan, { toggleAlign: true });
-          }
-        }
-
+      // Rendu statique unique par plan (zéro boucle D3 en continu)
+      function renderCurrentPlan(options = {}) {
+        const t0 = performance.now();
         const plan = CAMERA_PLANS[planIndex];
-        const progress = Math.min(1, planElapsedMs / PLAN_DURATION_MS);
-        const easedProgress = 0.5 - Math.cos(progress * Math.PI) * 0.5;
-
         const minDim = Math.min(viewportW, viewportH);
-        const zoomDrift = 1 + (easedProgress - 0.5) * 0.08;
-        const radius = minDim * plan.scaleFactor * zoomDrift;
+        const radius = minDim * plan.scaleFactor;
         const cx = viewportW * 0.5;
         const cy = plan.id === "continent" ? viewportH * 0.47 : viewportH * 0.5;
-
-        const lonOffset = (easedProgress - 0.5) * plan.driftLon;
-        const latOffset = Math.sin(easedProgress * Math.PI) * plan.driftLat;
-        const rotLon = -(targetCoord[0] + lonOffset);
-        const rotLat = -(targetCoord[1] + latOffset);
-
-        const renderKey = `${plan.id}|${targetIsoNum || ""}|${viewportW}x${viewportH}|${globeDataState}|${targetCoord[0].toFixed(2)},${targetCoord[1].toFixed(2)}`;
-        const cameraMoved =
-          Math.abs(rotLon - lastRenderRotLon) > 0.08 ||
-          Math.abs(rotLat - lastRenderRotLat) > 0.08 ||
-          Math.abs(radius - lastRenderRadius) > 0.5;
-
-        // Ne redessine pas le tracé vectoriel si la caméra est stable
-        if (!cameraDirty && renderKey === lastRenderKey && !cameraMoved) {
-          return;
-        }
-        cameraDirty = false;
-        lastRenderKey = renderKey;
-        lastRenderRotLon = rotLon;
-        lastRenderRotLat = rotLat;
-        lastRenderRadius = radius;
-
-        const drawStartTs = fpsHudVisible ? performance.now() : 0;
+        const rotLon = -targetCoord[0];
+        const rotLat = -targetCoord[1];
 
         ctx.clearRect(0, 0, viewportW, viewportH);
 
-        // Étoiles statiques légères (pré-calculées sans allocation par frame)
+        // Étoiles statiques légères (pré-calculées)
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
           ctx.fillStyle = s.fill;
@@ -2566,7 +2611,7 @@
             ctx.stroke();
           }
 
-          // Remplissage discret des terres uniquement (sans stroke individuel par pays)
+          // Remplissage discret des terres uniquement (hors vue éloignée)
           if (globeCountries && plan.id !== "continent") {
             ctx.beginPath();
             globePath(globeCountries);
@@ -2605,7 +2650,7 @@
         ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        // Point station sobre et statique (petite lueur ambrée douce)
+        // Positionne la balise HTML/CSS (et ses 2 anneaux d'ondes GPU) exactement sur la station
         if (globeProjection && window.d3) {
           const pt = globeProjection(targetCoord);
           if (pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
@@ -2625,26 +2670,24 @@
               ctx.stroke();
             }
 
-            ctx.beginPath();
-            ctx.arc(px, py, 14, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(245, 158, 11, 0.12)";
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.arc(px, py, 7, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(251, 191, 36, 0.28)";
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.arc(px, py, hasPreciseCoords ? 3.2 : 2.6, 0, Math.PI * 2);
-            ctx.fillStyle = "#FEF3C7";
-            ctx.fill();
+            stationBeaconEl.style.left = `${(px / viewportW) * 100}%`;
+            stationBeaconEl.style.top = `${(py / viewportH) * 100}%`;
+            stationBeaconEl.hidden = false;
+            stationBeaconEl.classList.toggle("is-paused", playbackState !== "playing");
+          } else {
+            stationBeaconEl.hidden = true;
           }
+        } else {
+          stationBeaconEl.hidden = true;
         }
 
+        if (options.restartKenBurns !== false) {
+          restartKenBurnsAnimation();
+        }
+
+        lastRenderMs = performance.now() - t0;
         if (fpsHudVisible) {
-          drawTimeSumMs += performance.now() - drawStartTs;
-          drawTimeCount += 1;
+          updateFpsBadge();
         }
       }
 
@@ -2789,7 +2832,8 @@
         wakeControlsHint();
 
         playCurrentStation({ userInitiated: false });
-        renderLoopId = requestAnimationFrame(drawFrame);
+        restartKenBurnsAnimation();
+        scheduleNextPlan();
 
         if ("serviceWorker" in navigator) {
           window.addEventListener("load", () => {
@@ -2803,7 +2847,7 @@
       }
 
       window.addEventListener("beforeunload", () => {
-        if (renderLoopId) cancelAnimationFrame(renderLoopId);
+        clearPlanCycleTimer();
         if (planFadeTimeout) clearTimeout(planFadeTimeout);
         if (controlsHintTimer) clearTimeout(controlsHintTimer);
         if (toastTimer) clearTimeout(toastTimer);
